@@ -1,0 +1,59 @@
+/* Script, Design, Presets and Import / Export share one heading line. */
+@media screen {
+ #details-panel .right-tabs {
+  border-bottom:0;
+  margin-bottom:6px;
+  padding-bottom:0;
+ }
+ #details-panel .right-pane {padding-inline:5px}
+ #details-panel .right-pane > .panel-title {
+  min-height:30px;
+  margin-bottom:12px;
+ }
+ #details-panel .right-pane > .panel-title h2 {margin:0}
+ #selected-list .selected-role {border-bottom:0}
+ #selected-list .selected-role > span:not(.icon-fallback) {min-width:0;overflow-wrap:anywhere}
+ #selected-list .selected-team-name {
+  border-bottom:0;
+  padding:2px 0 4px;
+ }
+ #selected-list .selected-role + .selected-team-name {
+  border-top:1px solid var(--ui-rule);
+  margin-top:6px;
+  padding-top:12px;
+ }
+
+ /* Follow the last card until the panel fills. Then scroll only the list. */
+ #right-settings.active {
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+ }
+ #right-settings .design-presets-section {
+  display:flex;
+  flex-direction:column;
+  flex:0 1 auto;
+  min-height:0;
+  margin:0;
+  border-top:0;
+  padding:0;
+ }
+ #right-settings .design-presets-section > .setting-note {flex:none;margin:0}
+ #right-settings .preset-actions {flex:none}
+ #design-presets-list {
+  flex:0 1 auto;
+  min-height:0;
+  max-height:none;
+  margin:8px -5px;
+  padding:5px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  scrollbar-width:thin;
+ }
+ #design-presets-list > .setting-note {margin:0}
+ #design-presets-list .design-preset-option {flex:none;min-width:0}
+ #design-presets-list .design-preset-option > span:last-child {
+  min-width:0;
+  overflow-wrap:anywhere;
+ }
+}
