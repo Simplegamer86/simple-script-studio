@@ -86,6 +86,74 @@ function v101MigrateWithdrawnFonts(design){
  for(const [night,front] of [['nightTitleFont','titleFont'],['nightSectionFont','sectionFont'],['nightNameFont','nameFont'],['nightAbilityFont','abilityFont']])if(v101WithdrawnFontId(design[night])){design[night]=design[front]||V101_SAFE_TITLE;changed=true;}
  return changed;
 }
+// GitHub Pages generates title-fonts.json from the files directly in title-fonts/.
+// Keep curated faces on their original CSS families and optical adjustment tables.
+const studioFontLabels = new Map();
+const studioFontSort = new Intl.Collator('en', {sensitivity:'base', numeric:true});
+function studioFontLabel(id){
+ return studioFontLabels.get(id) || (String(id).startsWith('library:') ? id.slice(8).replace(/\.(ttf|otf|woff2?)$/i,'') : id);
+}
+async function loadStudioFonts(){
+ if(!/^https?:$/.test(location.protocol) || !document.fonts) return;
+ const manifest = await fetch('title-fonts.json',{cache:'no-cache'});
+ if(!manifest.ok) return;
+ const files = await manifest.json();
+ if(!Array.isArray(files)) return;
+ const existing = new Set();
+ for(const sheet of document.styleSheets){
+  if(!sheet.href || !new URL(sheet.href).pathname.endsWith('/title-fonts.css')) continue;
+  for(const rule of sheet.cssRules){
+   const src = rule.style?.getPropertyValue('src') || '';
+   const match = src.match(/url\(["']?title-fonts\/([^"')]+)/);
+   if(match) existing.add(match[1]);
+  }
+ }
+ const names = [...new Set(files)].filter(n=>typeof n==='string' && /^[^/\\\x00-\x1f]+\.(ttf|otf|woff2?)$/i.test(n) && !existing.has(n)).sort();
+ if(!names.length) return;
+ const loaded = new Map();
+ // Limit simultaneous downloads. One damaged file must not disable the other fonts.
+ let next = 0;
+ async function worker(){
+  while(next < names.length){
+   const i=next++, name=names[i];
+   const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),15000);
+   try{
+    const response=await fetch('title-fonts/'+encodeURIComponent(name),{signal:controller.signal});
+    if(!response.ok) continue;
+    const bytes=await response.arrayBuffer();
+    if(await v101WithdrawnFontData(bytes)) continue;
+    const label=(await v90ReadFontName(bytes,name)).trim().slice(0,120);
+    if(!label || v101WithdrawnFontId(label)) continue;
+    const family='SSS Shared '+i;
+    const face=await new FontFace(family,bytes).load();
+    loaded.set(name,{face,family,label});
+   }catch(error){console.warn('Skipping unavailable title font',name,error);}
+   finally{clearTimeout(timer);}
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(4,names.length)},worker));
+ if(!loaded.size) return;
+ await document.fonts.load('500 32px '+FONTS[0][1]).catch(()=>[]);
+ const select=$('font-title');
+ const labels=new Set(V98_TITLE_FONTS.map(n=>n.toLowerCase()));
+ for(const name of names){
+  const entry=loaded.get(name);
+  if(!entry) continue;
+  const {face,family,label}=entry, id='library:'+name;
+  const display=labels.has(label.toLowerCase()) ? label+' ('+name+')' : label;
+  labels.add(label.toLowerCase());
+  document.fonts.add(face);
+  studioFontLabels.set(id,display);
+  FONTS.push([id,'"'+family+'",Georgia,serif']);
+  v98LoadedUserFonts.add(id);
+  v98CalibrateCustomFont(id);
+  for(const opt of [...select.options]) if(opt.value===id) opt.remove();
+  select.add(new Option(display,id));
+ }
+ v90SyncFontPicker();
+ if(studioFontLabels.has(state.design.titleFont)) v90FontRender();
+}
+
 const v98CustomTitleFactors=new Map();
 const v98LoadedUserFonts=new Set();
 for(const [name,family] of Object.entries(V98_LOCAL_TITLE_FAMILIES)){
@@ -598,7 +666,7 @@ function applyDesign(){
   const value=state.design[k];
   for(const opt of [...select.options])if(opt.dataset.legacy&&opt.value!==value)opt.remove();
   if(![...select.options].some(o=>o.value===value)){
-   const opt=new Option(value+" (saved)",value);
+   const opt=new Option(studioFontLabel(value)+" (saved)",value);
    opt.dataset.legacy="true";
    opt.disabled=true;
    select.add(opt);
@@ -2489,7 +2557,7 @@ function loadDesignPresets(){try{const data=JSON.parse(localStorage.getItem(DESI
 function persistDesignPresets(){try{localStorage.setItem(DESIGN_PRESETS_KEY,JSON.stringify(designPresets));return true;}catch(e){announce('Could not save presets in this browser: '+e.message,4600,'error');return false;}}
 function captureDesignPreset(name,id){return {id:id||'preset-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),name,modified:new Date().toISOString(),design:structuredClone(state.design),backZones:[...state.backZones],backEnabled:{...state.backEnabled},backReaders:{...state.backReaders},backLastZones:{...state.backLastZones}};}
 function renderDesignPresets(){const host=$('design-presets-list');if(!host)return;
- host.innerHTML=designPresets.length?designPresets.map(pr=>`<button type="button" class="design-preset-option" data-preset-select="${safe(pr.id)}" aria-selected="${pr.id===selectedPresetId}"><span class="design-preset-chip" style="--preset-sidebar:${safe(pr.design?.sidebarColor||'#241e20')};--preset-bg:${({basic:'#f6e8cd',aged:'#c9b091',cursed:'#a28d7b'})[pr.design?.scriptBackground]||'#f6e8cd'}"></span><span><span class="design-preset-label">${safe(pr.name)}</span><br><span class="design-preset-sub">${safe(pr.design?.titleFont||'Default font')}</span></span></button>`).join(''):'<p class="setting-note">No presets yet. Save the current design to create your first.</p>';
+ host.innerHTML=designPresets.length?designPresets.map(pr=>`<button type="button" class="design-preset-option" data-preset-select="${safe(pr.id)}" aria-selected="${pr.id===selectedPresetId}"><span class="design-preset-chip" style="--preset-sidebar:${safe(pr.design?.sidebarColor||'#241e20')};--preset-bg:${({basic:'#f6e8cd',aged:'#c9b091',cursed:'#a28d7b'})[pr.design?.scriptBackground]||'#f6e8cd'}"></span><span><span class="design-preset-label">${safe(pr.name)}</span><br><span class="design-preset-sub">${safe(studioFontLabel(pr.design?.titleFont||'Default font'))}</span></span></button>`).join(''):'<p class="setting-note">No presets yet. Save the current design to create your first.</p>';
  $('preset-delete').disabled=!designPresets.some(x=>x.id===selectedPresetId);
  if($('r15-preset-overwrite'))$('r15-preset-overwrite').disabled=!designPresets.length;
 }
@@ -2803,7 +2871,7 @@ function initFontMenus(){
  const display=V100_FLAIR_FONTS,body=V100_SIMPLE_FONTS;
  for(const id of ['font-title','font-section','font-name','font-ability']){
   const allowed=id==='font-ability'?body:id==='font-title'?V98_TITLE_FONTS:display;
-  const ordered=allowed;
+  const ordered=id==='font-title'?[...allowed].sort(studioFontSort.compare):allowed;
   $(id).innerHTML=ordered.map(label=>`<option value="${safe(label)}">${safe(label==='User Font'?v57UserFontName:label)}</option>`).join('');
  }
 }
@@ -6122,7 +6190,7 @@ let v90Fonts=[],v90FontsReady=false,v90FontBusy=false,v90FontMenuSig='';
 const V100_DUPLICATE_DIGESTS=Object.freeze({"dfc5285d6bb47887b95dd7819aaa98d230b69a106e980ab2fbf30a98fbe790a1": "Dumbledor", "5b862be329103ad287a10f0a53e27a40e8cc519999253f1a0223e2dc330b10b8": "Cinzel Decorative", "d429e7b398e230af366f7e11e31ee2d96970ed39476d1d78c11b1310ab650eab": "Victorian Decade", "cb963596d4df3b6046dc35188cc443e490d59cf554c803fc8c243d2bd56de4fd": "Irish Sketches FS", "5719f067d825e81f373a143974237bb4eb81836a36053e222a85795b4c49655d": "The Immortal", "c89ec682b64cb112d849807aacfe01aa1a7e1a9b503e0bf2202be930d5a5cbac": "Colchester Black", "abd82d8e7e32f03e97aea406441f607e0d874fe512c457f1972f334ef4c36ddf": "Demon Blade", "c9be01c80d335d3369b6fddae182d09cbc8e61b215acb4e35c4547be1502f76e": "Angel Rhapsody"});
 const v100DuplicateFonts=new Set();
 function v90FontFamily(id){return id==='User Font'?'SSS User Font':'SSS Font '+id;}
-function v90FontLabel(id){const record=v90Fonts.find(f=>f.id===id);return record?'★ '+record.name+(record.retired?' (saved font)':''):id;}
+function v90FontLabel(id){if(String(id).startsWith("library:"))return studioFontLabel(id);const record=v90Fonts.find(f=>f.id===id);return record?'★ '+record.name+(record.retired?' (saved font)':''):id;}
 function v90CloseFontMenu(){const el=$('v90-font-menu');if(!el)return;el.hidden=true;$('v90-font-open').setAttribute('aria-expanded','false');}
 function v90RefreshFontOptions(){
  const select=$('font-title');if(!select)return;
@@ -6132,6 +6200,9 @@ function v90RefreshFontOptions(){
   if((f.retired||v100DuplicateFonts.has(f.id))&&state.design.titleFont!==f.id)continue;
   const o=new Option(v90FontLabel(f.id),f.id);o.dataset.v90Font='true';o.disabled=!!f.retired||v100DuplicateFonts.has(f.id)||!v98LoadedUserFonts.has(f.id);select.add(o);
  }
+ const options=[...select.options];
+ const sorted=options.slice().sort((a,b)=>studioFontSort.compare(a.text.replace(/^★ /,''),b.text.replace(/^★ /,'')));
+ if(sorted.some((o,i)=>o!==options[i])) select.replaceChildren(...sorted);
  select.value=state.design.titleFont;
 }
 function v90SyncFontPicker(){
@@ -6625,7 +6696,7 @@ function v90BindCollectionDrag(){
 
 // V5.7SC: initialise only after all title/artwork declarations. Storage is independent.
 initDB().then(()=>{if(state.view==='projects')renderProjects();});
-restore();loadDesignPresets();initFontMenus();bind();bindV4();initLocalLhfFont();v98WarmTitleFonts();v90BindCollectionDrag();v90BindSetupSwatches();$('preview-scroll')?.addEventListener('scroll',()=>requestAnimationFrame(syncV41Toolbar),{passive:true});setLibraryPinned(state.libraryPinned);try{render();v68SyncSaveMenu();}catch(e){
+restore();loadDesignPresets();initFontMenus();loadStudioFonts().catch(e=>console.warn('Shared font list unavailable',e));bind();bindV4();initLocalLhfFont();v98WarmTitleFonts();v90BindCollectionDrag();v90BindSetupSwatches();$('preview-scroll')?.addEventListener('scroll',()=>requestAnimationFrame(syncV41Toolbar),{passive:true});setLibraryPinned(state.libraryPinned);try{render();v68SyncSaveMenu();}catch(e){
  console.error("Initial preview failed; project storage remains available",e);
 }if('ResizeObserver' in window){
  const toolbarObserver=new ResizeObserver(()=>requestAnimationFrame(syncV41Toolbar));
