@@ -62,7 +62,13 @@ const V106_AUTHOR_LIFT_MM=Object.freeze({"Dumbledor":2,"LHF Unlovable":1.5,"Ange
 const V105_SCRIPT_TOP_CLEARANCE=new Set(["Dumbledor","Cinzel Decorative","Antique Quest","Angel Rhapsody","Chapters","Fiddums Family"]);
 const V105_SCRIPT_AUTHOR_CLEARANCE=new Set(["LHF Unlovable","Victorian Decade"]);
 const V100_FLAIR_FONTS=Object.freeze(["Dumbledor", "Cinzel", "Cinzel Decorative", "Victorian Decade", "The Immortal", "Colchester Black", "LHF Unlovable"]);
-const V100_SIMPLE_FONTS=Object.freeze(["Arial", "High Tower Text", "Harrington", "Maiandra GD", "MeathFLF", "Monotype Corsiva", "Newsreader"]);
+const V100_SIMPLE_FONTS=Object.freeze(['Arimo','Alegreya Sans','Alice','Courgette','Courier Prime']);
+for(const name of V100_SIMPLE_FONTS){
+ const fallback=name==='Arimo'?'Arial,sans-serif':'"SSS Arimo",Arial,sans-serif';
+ FONTS.push([name,'"SSS '+name+'",'+fallback]);
+}
+// Old project and preset IDs remain usable even when they no longer appear in the menu.
+const legacyBodyFonts=Object.freeze(["Arial", "High Tower Text", "Harrington", "Maiandra GD", "MeathFLF", "Monotype Corsiva", "Newsreader"]);
 FONTS.push(...[["High Tower Text", "'High Tower Text',Georgia,serif"], ["Harrington", "'Harrington',Georgia,serif"], ["Maiandra GD", "'Maiandra GD',Arial,sans-serif"], ["MeathFLF", "'MeathFLF',Georgia,serif"], ["Monotype Corsiva", "'Monotype Corsiva',Georgia,serif"], ["Newsreader", "'SSS Newsreader',Georgia,serif"], ["Open Sans", "'SSS Open Sans',Arial,sans-serif"]]);
 // V10.1: withdraw the troublesome shipped face without deleting unrelated browser fonts.
 const V101_WITHDRAWN_TITLE='Face Your Fears',V101_SAFE_TITLE='Dumbledor';
@@ -79,14 +85,14 @@ async function v101WithdrawnFontData(data){
 function v101MigrateWithdrawnFonts(design){
  let changed=false;
  for(const key of ['titleFont','sectionFont','nameFont','abilityFont'])if(v101WithdrawnFontId(design[key])){
-  design[key]=key==='abilityFont'?'Arial':V101_SAFE_TITLE;changed=true;
+  design[key]=key==='abilityFont'?'Arimo':V101_SAFE_TITLE;changed=true;
   if(key==='titleFont')design.titleOpticalV1=true;
  }
  // Night Sheet fonts follow the Script design; prevent old independent references too.
  for(const [night,front] of [['nightTitleFont','titleFont'],['nightSectionFont','sectionFont'],['nightNameFont','nameFont'],['nightAbilityFont','abilityFont']])if(v101WithdrawnFontId(design[night])){design[night]=design[front]||V101_SAFE_TITLE;changed=true;}
  return changed;
 }
-// GitHub Pages generates title-fonts.json from the files directly in title-fonts/.
+// GitHub Pages indexes each font folder. Keep predefined families available offline too.
 // Keep curated faces on their original CSS families and optical adjustment tables.
 const studioFontLabels = new Map();
 const studioFontSort = new Intl.Collator('en', {sensitivity:'base', numeric:true});
@@ -98,16 +104,17 @@ async function loadStudioFonts(){
  await Promise.all([
   loadFontFolder('title-fonts','font-title','titleFont'),
   loadFontFolder('header-fonts','font-section','sectionFont'),
-  loadFontFolder('character-fonts','font-name','nameFont')
+  loadFontFolder('character-fonts','font-name','nameFont'),
+  loadFontFolder('body-fonts','font-ability','abilityFont')
  ].map(task=>task.catch(error=>console.warn('Font folder unavailable',error))));
 }
 async function loadFontFolder(folder,selectId,designKey){
- const title=selectId==='font-title';
+ const title=selectId==='font-title', body=selectId==='font-ability';
  const manifest = await fetch(folder+'.json',{cache:'no-cache'});
  if(!manifest.ok) return;
  const files = await manifest.json();
  if(!Array.isArray(files)) return;
- const existing = new Set();
+ const existing = new Set(body?V100_SIMPLE_FONTS.map(n=>n.replaceAll(' ','-')+'.ttf'):[]);
  if(title) for(const sheet of document.styleSheets){
   if(!sheet.href || !new URL(sheet.href).pathname.endsWith('/title-fonts.css')) continue;
   for(const rule of sheet.cssRules){
@@ -143,12 +150,18 @@ async function loadFontFolder(folder,selectId,designKey){
  if(!loaded.size) return;
  await document.fonts.load('500 32px '+FONTS[0][1]).catch(()=>[]);
  const select=$(selectId);
- const curated=title?V98_TITLE_FONTS:V100_FLAIR_FONTS;
+ const curated=title?V98_TITLE_FONTS:body?V100_SIMPLE_FONTS:V100_FLAIR_FONTS;
  const labels=new Set(curated.map(n=>n.toLowerCase()));
  const key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
  const aliases=new Map(curated.map(n=>[key(n),n]));
- for(const alias of ['dum1','dumbledor1']) aliases.set(alias,'Dumbledor');
- aliases.set('victoriandecadedemoversion','Victorian Decade');
+ const vendorNames={
+  dum1:'Dumbledor',dumbledor1:'Dumbledor',victoriandecadedemoversion:'Victorian Decade',
+  antiquequestst:'Antique Quest',angelrhapsodyregular:'Angel Rhapsody',chaptersdemo:'Chapters',
+  irishsketchesfsitalic:'Irish Sketches FS',fiddumsfamilyfont:'Fiddums Family',
+  cinzelregular:'Cinzel',cinzeldecorativeregular:'Cinzel Decorative'
+ };
+ for(const [vendor,id] of Object.entries(vendorNames))if(curated.includes(id))aliases.set(vendor,id);
+ if(body)for(const id of legacyBodyFonts)aliases.set(key(id),id);
  const bound=new Set();
  for(const name of names){
   const entry=loaded.get(name);
@@ -161,6 +174,10 @@ async function loadFontFolder(folder,selectId,designKey){
    bound.add(known);
    document.fonts.add(face);
    const row=FONTS.find(([id])=>id===known);
+   if(body && legacyBodyFonts.includes(known)){
+    for(const opt of [...select.options])if(opt.value===known)opt.remove();
+    select.add(new Option(known,known));
+   }
    if(row)row[1]='"'+family+'",'+row[1];
    continue;
   }
@@ -175,6 +192,7 @@ async function loadFontFolder(folder,selectId,designKey){
   select.add(new Option(display,id));
  }
  if(title) v90SyncFontPicker();
+ if(body) v100BodyOptics.clear();
  v67NameOptics.clear();
  if(bound.size || studioFontLabels.has(state.design[designKey])) v90FontRender();
 }
@@ -246,7 +264,7 @@ function v98SetTitleFont(id,keepScroll=false,quick=false){
 // Each load settles independently so a bad font cannot stop the app.
 function v98WarmTitleFonts(){
  if(!document.fonts?.load)return;
- Promise.allSettled([...new Set([...V98_TITLE_FONTS,...V100_FLAIR_FONTS,'Newsreader'])].map(id=>{
+ Promise.allSettled([...new Set([...V98_TITLE_FONTS,...V100_FLAIR_FONTS,...V100_SIMPLE_FONTS,'Newsreader'])].map(id=>{
   const family=FONTS.find(f=>f[0]===id)?.[1]||'Georgia';
   return document.fonts.load('500 32px '+family,'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!');
  })).then(()=>{
@@ -266,7 +284,7 @@ const R101_TITLE_STYLES=Object.freeze([{id:'ornate',label:'Arkane'},{id:'ivory',
 const R101_IVORY_TEXTURE='data:image/webp;base64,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';
 function r101TitleStyle(value=state.design.backTitleStyle){return R101_TITLE_STYLES.find(s=>s.id===value)||R101_TITLE_STYLES[0];}
 function r101NextStyle(value,direction){const n=R101_TITLE_STYLES.length,i=R101_TITLE_STYLES.indexOf(r101TitleStyle(value));return R101_TITLE_STYLES[(i+direction+n)%n].id;}
-const DEFAULT_DESIGN=()=>({backTitleStyle:'ornate',hf145:DEFAULT_HF145(),backTitleEffects:DEFAULT_BACK_TITLE_EFFECTS(),heading:'stacked',titleFont:'Victorian Decade',sectionFont:'Cinzel',nameFont:'Cinzel',abilityFont:'Arial',scriptAutoFit:true,scriptSpacingScale:1,iconSize:150,titleSize:200,headerSize:100,abilitySize:100,nightIconSize:100,nightTitleSize:100,nightHeaderSize:100,nightReminderSize:100,nightOrientation:'portrait',nightLayout:'C',nightInstructions:true,nightHeading:'stacked',nightAutoFit:true,nightAutoFitA:true,nightAutoFitB:true,nightCharacterSpacing:4.5,nightFontOverrides:{},nightLayoutSizes:{},scriptBackground:'aged',nightBackground:'aged',backBackground:'victorian',backBackgroundColors:{},backThemeColor:'#1c1b1b',titleOutlineScale:.6,readerBoxOpacity:15,sidebarEnabled:true,sidebarMatchBack:true,sidebarColor:'#1c1b1b',sidebarWidth:0.55,tomdColor:'coloured',titleColor:'#1c1b1b',headerOutline:false,titleOutline:false,scriptHeadersColored:true,scriptSeparatorColor:'coloured',separatorsBehindSidebar:true,scriptCharactersColored:true,scriptNameColor:'coloured',scriptTextColor:'black',nightCharactersColored:true,nightTextColor:'black',nightSetupColor:'purple',nameSize:100,nightNameSize:100,scriptLineSpacing:100,nightLineSpacing:100,enhancedMode:true,enhancedEffects:DEFAULT_ENHANCED_EFFECTS(),separatorThickness:150,vignetteChoice:'off',nightTitleFont:'Dumbledor',nightSectionFont:'Dumbledor',nightNameFont:'Dumbledor',nightAbilityFont:'Arial'});
+const DEFAULT_DESIGN=()=>({backTitleStyle:'ornate',hf145:DEFAULT_HF145(),backTitleEffects:DEFAULT_BACK_TITLE_EFFECTS(),heading:'stacked',titleFont:'Victorian Decade',sectionFont:'Cinzel',nameFont:'Cinzel',abilityFont:'Arimo',scriptAutoFit:true,scriptSpacingScale:1,iconSize:150,titleSize:200,headerSize:100,abilitySize:100,nightIconSize:100,nightTitleSize:100,nightHeaderSize:100,nightReminderSize:100,nightOrientation:'portrait',nightLayout:'C',nightInstructions:true,nightHeading:'stacked',nightAutoFit:true,nightAutoFitA:true,nightAutoFitB:true,nightCharacterSpacing:4.5,nightFontOverrides:{},nightLayoutSizes:{},scriptBackground:'aged',nightBackground:'aged',backBackground:'victorian',backBackgroundColors:{},backThemeColor:'#1c1b1b',titleOutlineScale:.6,readerBoxOpacity:15,sidebarEnabled:true,sidebarMatchBack:true,sidebarColor:'#1c1b1b',sidebarWidth:0.55,tomdColor:'coloured',titleColor:'#1c1b1b',headerOutline:false,titleOutline:false,scriptHeadersColored:true,scriptSeparatorColor:'coloured',separatorsBehindSidebar:true,scriptCharactersColored:true,scriptNameColor:'coloured',scriptTextColor:'black',nightCharactersColored:true,nightTextColor:'black',nightSetupColor:'purple',nameSize:100,nightNameSize:100,scriptLineSpacing:100,nightLineSpacing:100,enhancedMode:true,enhancedEffects:DEFAULT_ENHANCED_EFFECTS(),separatorThickness:150,vignetteChoice:'off',nightTitleFont:'Dumbledor',nightSectionFont:'Dumbledor',nightNameFont:'Dumbledor',nightAbilityFont:'Arial'});
 const state={nightView:'page',libraryPinned:true,official:STARTER_ROLES.map(r=>({...r})),nights:STARTER_NIGHTS,jinxData:[],hiddenJinxes:[],fullData:false,custom:[],overrides:{},scriptRoles:{},decorPositions:{},scriptRules:[],savedRules:[],selected:[],title:'Untitled Script',author:'',design:DEFAULT_DESIGN(),theme:'coalpit',finish:'themes',immersive:{},view:'builder',edition:'all',team:'all',query:'',fabledFilters:{fabled:true,loric:true},creationsTab:'homebrew',homeView:'compact',homeViews:{homebrew:'compact',modified:'compact'},orderMode:'sao',dirty:true,projectId:null,nightOverrides:null,previewPage:1,previewZoom:100,previewFit:false,backZones:[null,null,'title',null,null],backEnabled:{title:true,night:false,fabled:false,rules:false,jinxes:false,players:false,travellers:false},backReaders:{night:false,fabled:true,rules:true,jinxes:true,players:true},backLastZones:{}};
 const editor={night:'firstNight',positions:{firstNight:-1,otherNight:-1},reminders:{firstNight:'',otherNight:''},image:'',imageRemoved:false,editingId:null,mode:'homebrew',returnView:'homebrew',baseRole:null};
 let r4ImportLayout=null;
@@ -365,6 +383,8 @@ function normalizedBackground(value){return ({default:'basic',soft:'basic',weath
 function vignetteForBackground(background){return normalizedBackground(background)==='cursed'?'v2':'v1';}
 const NIGHT_SIZE_KEYS=['nightIconSize','nightTitleSize','nightHeaderSize','nightNameSize','nightReminderSize','nightLineSpacing'];
 function normalizeDesign(){
+ // Restore the original body font for projects saved during the typography trial.
+ if(['Lora','Literata'].includes(state.design.abilityFont) && !FONTS.some(([name])=>name===state.design.abilityFont))state.design.abilityFont='Arimo';
  if(v101MigrateWithdrawnFonts(state.design))announce('Face Your Fears was removed for performance. A supported font has been substituted; choose another if preferred.',6100,'warning');
  state.design.backTitleStyle=r101TitleStyle().id;
  if(!['A','B','C'].includes(state.design.nightLayout))state.design.nightLayout='C';
@@ -419,7 +439,7 @@ function normalizeDesign(){
  state.design.nightCharactersColored=true;state.design.nightTextColor='black';
  // Preserve supported legacy font selections on old projects, but do not offer them for new designs.
  for(const [night,front] of [['nightTitleFont','titleFont'],['nightSectionFont','sectionFont'],['nightNameFont','nameFont'],['nightAbilityFont','abilityFont']])state.design[night]=state.design[front];
- state.design.nightSectionFont='Cinzel Decorative';state.design.nightAbilityFont='Arial';state.design.nightHeading='stacked';state.design.nightHeaderSize=100;
+ state.design.nightSectionFont='Cinzel Decorative';state.design.nightHeading='stacked';state.design.nightHeaderSize=100;
  state.design.iconSize=Math.max(75,Math.min(300,Number(state.design.iconSize)||150));
  state.design.scriptAutoFit=true;
  state.design.scriptSpacingScale=Math.max(.4,Math.min(2,Number(state.design.scriptSpacingScale)||1));
@@ -609,7 +629,7 @@ function persist(){
    const home=r9HomeSlots();
    if(state.scriptRules.length)r9RuleMap(home);else delete state.decorPositions.__r9RuleSlots;
   }
-  localStorage.setItem('simple-script-studio-v4',JSON.stringify({custom:state.custom,overrides:state.overrides,scriptRoles:state.scriptRoles,decorPositions:state.decorPositions,scriptRules:state.scriptRules,savedRules:state.savedRules,hiddenJinxes:state.hiddenJinxes,jinxData:state.jinxData,selected:state.selected,title:state.title,author:state.author,design:state.design,theme:state.theme,finish:state.finish,immersive:state.immersive,orderMode:state.orderMode,projectId:state.projectId,nightOverrides:state.nightOverrides,backZones:state.backZones,backEnabled:state.backEnabled,backReaders:state.backReaders,backLastZones:state.backLastZones,libraryPinned:state.libraryPinned,dirty:state.dirty,official:state.fullData?state.official:null,nights:state.nights}));
+  localStorage.setItem('simple-script-studio-v4',JSON.stringify({custom:state.custom,overrides:state.overrides,scriptRoles:state.scriptRoles,decorPositions:state.decorPositions,scriptRules:state.scriptRules,savedRules:state.savedRules,hiddenJinxes:state.hiddenJinxes,jinxData:state.jinxData,selected:state.selected,title:state.title,author:state.author,design:state.design,theme:state.theme,finish:state.finish,immersive:state.immersive,orderMode:state.orderMode,activeRid:state.activeRid,projectId:state.projectId,nightOverrides:state.nightOverrides,backZones:state.backZones,backEnabled:state.backEnabled,backReaders:state.backReaders,backLastZones:state.backLastZones,libraryPinned:state.libraryPinned,dirty:state.dirty,official:state.fullData?state.official:null,nights:state.nights}));
   v6DraftQuotaNotified=false;
   return true;
  }catch(e){
@@ -625,7 +645,7 @@ function restore(){let s=null;try{const v4draft=localStorage.getItem('simple-scr
  if(Array.isArray(s.official)&&s.official.length>30){state.official=s.official;state.fullData=true;}if(s.nights?.firstNight&&s.nights?.otherNight)state.nights=s.nights;
  state.custom=Array.isArray(s.custom)?s.custom.filter(r=>r&&r.id&&r.name).map(r=>({...r,creationKind:r.creationKind||(r.modifiedFrom?'modified':'homebrew'),librarySaved:true,sourceOfficialId:r.sourceOfficialId||r.modifiedFrom})):[];state.overrides=s.overrides&&typeof s.overrides==='object'?s.overrides:{};state.scriptRoles=s.scriptRoles&&typeof s.scriptRoles==='object'?s.scriptRoles:{};state.decorPositions=s.decorPositions||{};state.scriptRules=Array.isArray(s.scriptRules)?s.scriptRules:[];state.savedRules=Array.isArray(s.savedRules)?s.savedRules:[];state.hiddenJinxes=Array.isArray(s.hiddenJinxes)?s.hiddenJinxes:[];state.jinxData=Array.isArray(s.jinxData)?s.jinxData:[];state.selected=Array.isArray(s.selected)?s.selected.filter(x=>typeof x==='string'):[];state.title=String(s.title||'Untitled Script');state.author=String(s.author||'');state.design=r13RestoreDesign(s.design);if(!s.design?.scriptNameColor)state.design.scriptNameColor=s.design?.scriptCharactersColored===false?'black':'coloured';if(!s.design?.tomdColor&&s.design?.scriptHeadersColored===false)state.design.tomdColor=s.design?.scriptTextColor==='white'?'cream':'black';if(s.design&&!('scriptSeparatorColor' in s.design))state.design.scriptSeparatorColor=s.design.scriptHeadersColored===false?'black':'coloured';state.theme=THEMES.some(x=>x.id===s.theme)?s.theme:'coalpit';state.finish=s.finish==='basic'?'basic':'themes';
  state.immersive=Object.fromEntries(THEMES.map(({id})=>[id,typeof s.immersive?.[id]==='boolean'?s.immersive[id]:state.finish==='themes']));
- state.orderMode=s.orderMode||'sao';state.dirty=s.dirty!==false;state.projectId=v4draft?s.projectId||null:null;state.nightOverrides=s.nightOverrides||null;state.libraryPinned=s.libraryPinned!==false;restoreBackLayout(s);
+ state.orderMode=s.orderMode||'sao';state.dirty=s.dirty!==false;state.activeRid=s.activeRid||'0';state.projectId=v4draft?s.projectId||null:null;state.nightOverrides=s.nightOverrides||null;state.libraryPinned=s.libraryPinned!==false;restoreBackLayout(s);
  // V3 could store a modified official character under its original ID. Migrate that
  // into a separate creation, preserving the original official library entry.
  for(const [sourceId,legacy] of Object.entries(state.overrides)){
@@ -861,7 +881,7 @@ function documentStyleAttrs(kind){
  return `data-background="${bg}" data-text-color="${neutral}" data-coloured-characters="${names}" data-setup-color="${setup}"`;
 }
 function isSavedCharacterVersion(r){
- const saved=state.custom.find(x=>x.id===r.id)||state.overrides[r.id];if(!saved)return false;
+ const base=state.custom.find(x=>x.id===r.id)||state.overrides[r.id];const saved=base&&[base,...(base.variants||[])].find(x=>(x.rid||'0')===(r.rid||'0'));if(!saved)return false;
  return v68SameCreation(saved,r)&&['creationKind','sssHealth','sssArtwork'].every(k=>JSON.stringify(saved[k]??null)===JSON.stringify(r[k]??null))&&(saved.sssNightConfirmed!==false)===(r.sssNightConfirmed!==false);
 }
 function indicatorFor(r){
@@ -1885,7 +1905,7 @@ const V102_STACKED_CELL=Object.freeze({"Dumbledor": 0.84, "Cinzel": 0.84, "Cinze
 const V103_FLAIR_PROFILES=Object.freeze({"Dumbledor":{"header":1,"name":1.0,"stackBase":1,"lower":1,"weight":700},"Cinzel":{"header":0.76,"name":0.793,"stackBase":0.76,"lower":1,"weight":700},"Cinzel Decorative":{"header":0.75,"name":0.652,"stackBase":0.75,"lower":1,"weight":700},"Victorian Decade":{"header":0.94,"name":0.866,"stackBase":0.82,"lower":1.4,"weight":400,"glyphs":{"D":[1.0177,0.976,0.0003,0.1582],"M":[1.0958,0.8622,-0.0776,0.0566],"O":[0.9825,0.822,-0.0005,0.1172],"T":[1.1309,0.9677,-0.1364,0.1406],"d":[0.752,0.516,-0.0012,0.041],"e":[0.752,0.475,-0.0002,0.041],"f":[0.752,0.475,-0.0002,0.041],"i":[0.752,0.36,-0.0011,0.041],"k":[0.7677,0.58,-0.0005,0.0332],"l":[0.752,0.475,-0.0002,0.041],"m":[0.7559,0.662,-0.0005,0.0391],"n":[0.752,0.549,-0.0003,0.041],"o":[0.7677,0.52,-0.0012,0.0332],"r":[0.7677,0.58,-0.0005,0.0332],"s":[0.7755,0.487,-0.0001,0.0527],"t":[0.752,0.598,-0.0012,0.041],"u":[0.752,0.572,0.0014,0.041],"w":[0.752,0.767,-0.0007,0.041]}},"Irish Sketches FS":{"header":1.06,"name":1.105,"stackBase":1.06,"lower":1.517,"weight":700,"glyphs":{"D":[0.92,0.889,0.0017,-0.0449],"M":[0.963,1.054,0.0022,-0.1133],"O":[0.7677,0.912,-0.0024,-0.0117],"T":[0.877,0.813,-0.0344,-0.043],"d":[0.7716,0.644,0.0003,-0.0371],"e":[0.5763,0.67,-0.0199,-0.0996],"f":[0.7598,0.6,-0.0237,-0.0938],"i":[0.6466,0.335,0.0118,-0.0527],"k":[0.7872,0.65,-0.0045,-0.0254],"l":[0.7677,0.41,-0.0054,-0.0078],"m":[0.5919,0.786,0.001,-0.1035],"n":[0.5997,0.666,0.0015,-0.1113],"o":[0.5372,0.63,-0.0009,-0.0957],"r":[0.6427,0.655,-0.0372,-0.1172],"s":[0.5841,0.568,0.0033,-0.084],"t":[0.627,0.67,-0.0238,-0.0781],"u":[0.588,0.67,0.0016,-0.1133],"w":[0.5997,0.832,0.0005,-0.1074]}},"The Immortal":{"header":0.98,"name":0.858,"stackBase":0.95,"lower":1.15,"weight":400,"glyphs":{"D":[0.8028,0.51,-0.0003,-0.0039],"M":[0.9669,0.719,0.0007,-0.0859],"O":[0.8028,0.51,-0.0003,-0.0039],"T":[0.9669,0.607,0.0013,-0.0859],"d":[0.8028,0.51,-0.0003,-0.0039],"e":[0.8028,0.508,0.0006,-0.0039],"f":[0.8028,0.509,0.0011,-0.0039],"i":[0.8067,0.297,0.0006,-0.0059],"k":[0.8067,0.523,0.0003,-0.0059],"l":[0.8028,0.507,0.0002,-0.0039],"m":[0.8028,0.719,0.0007,-0.0039],"n":[0.8067,0.511,0.0002,-0.0059],"o":[0.8028,0.51,-0.0003,-0.0039],"r":[0.8067,0.523,0.0003,-0.0059],"s":[0.8028,0.507,0.0002,-0.0039],"t":[0.8067,0.607,0.0013,-0.0059],"u":[0.8028,0.509,0.0011,-0.0039],"w":[0.8028,0.719,0.0007,-0.0039]}},"Demon Blade":{"header":1.21,"name":1.071,"stackBase":1.1,"lower":1.206,"weight":700,"glyphs":{"D":[0.8497,0.621,0.0239,-0.0039],"M":[0.8497,0.732,0.0247,-0.0039],"O":[0.8536,0.639,0.0251,-0.002],"T":[0.8497,0.734,0.0258,-0.0039],"d":[0.6661,0.431,0.0246,0.0137],"e":[0.6661,0.415,0.0244,0.0137],"f":[0.6661,0.405,0.0233,0.0137],"i":[0.6661,0.289,0.024,0.0137],"k":[0.6661,0.451,0.0249,0.0137],"l":[0.6661,0.426,0.0241,0.0137],"m":[0.6661,0.496,0.0239,0.0137],"n":[0.67,0.433,0.0237,0.0117],"o":[0.67,0.489,0.0244,0.0117],"r":[0.6661,0.458,0.0245,0.0137],"s":[0.6622,0.414,0.024,0.0117],"t":[0.6661,0.436,0.0232,0.0137],"u":[0.6661,0.429,0.0237,0.0137],"w":[0.6661,0.599,0.0247,0.0137]}},"Colchester Black":{"header":1.19,"name":1.088,"stackBase":1.08,"lower":1.295,"weight":700,"glyphs":{"D":[0.9513,0.738,0.0258,-0.0352],"M":[0.8731,0.82,0.0121,-0.0039],"O":[0.8731,0.774,0.0145,-0.0039],"T":[0.8888,0.791,0.0035,-0.0156],"d":[0.8731,0.441,0.0199,-0.0156],"e":[0.6622,0.378,0.0079,-0.1133],"f":[1.0372,0.4091,-0.0416,-0.1016],"i":[0.8145,0.27,0.0106,-0.0371],"k":[0.8575,0.459,0.0093,-0.0078],"l":[0.8614,0.27,0.0125,-0.0137],"m":[0.6505,0.615,0.0053,-0.1191],"n":[0.6505,0.458,0.0069,-0.1191],"o":[0.6583,0.447,0.0131,-0.1152],"r":[0.6505,0.3622,0.0023,-0.1152],"s":[0.6583,0.429,0.0178,-0.1191],"t":[0.795,0.2958,0.002,-0.0469],"u":[0.6661,0.458,0.0108,-0.1152],"w":[0.6739,0.655,0.0194,-0.1074]}},"LHF Unlovable":{"header":1.12,"name":0.863,"stackBase":0.99,"lower":1.337,"weight":400,"glyphs":{"D":[1.1192,0.8817,0.0819,0.0137],"M":[1.1309,1.4286,0.0228,0.0039],"O":[0.9552,0.6928,-0.0007,0.1152],"T":[1.0372,0.8544,0.0661,0.0508],"d":[0.9669,0.788,-0.0261,0.1484],"e":[0.6973,0.4182,0.0065,0.0137],"f":[1.0255,0.5262,-0.0313,0.1777],"i":[0.877,0.3491,0.0052,0.1035],"k":[1.045,1.0028,0.0462,0.0898],"l":[0.9434,0.8114,-0.2398,0.1367],"m":[0.795,0.8036,-0.0631,-0.0312],"n":[0.7677,0.62,-0.075,-0.0137],"o":[0.7013,0.4482,0.0039,0.0156],"r":[0.7403,0.4872,-0.0154,0.0352],"s":[0.7989,0.5106,0.0056,0.0293],"t":[0.9395,0.538,-0.0453,0.1348],"u":[0.6895,0.4782,0.0033,0.0098],"w":[0.7911,0.7098,-0.0645,0.0605]}}});
 const v100BodyOptics=new Map();
 function v100BodyFactor(name){
- if(name==='Arial'||(!V100_SIMPLE_FONTS.includes(name)&&name!=='Open Sans'))return 1;
+ if(name==='Arial'||name==='Arimo')return 1;
  if(v100BodyOptics.has(name))return v100BodyOptics.get(name);
  const ctx=(v67OpticsCanvas??=document.createElement('canvas')).getContext('2d');
  const ink=family=>{
@@ -1893,7 +1913,7 @@ function v100BodyFactor(name){
   const heights=[...'acemnorsuvwxz'].map(ch=>{const m=ctx.measureText(ch);return (m.actualBoundingBoxAscent||0)+(m.actualBoundingBoxDescent||0);}).filter(n=>n>0).sort((a,b)=>a-b);
   return heights[Math.floor(heights.length/2)]||0;
  };
- const ref=ink('Arial,sans-serif'),actual=ink(FONTS.find(f=>f[0]===name)?.[1]||'Arial,sans-serif');
+ const ref=ink('"SSS Arimo",Arial,sans-serif'),actual=ink(FONTS.find(f=>f[0]===name)?.[1]||'Arial,sans-serif');
  const factor=ref&&actual?Math.round(Math.max(.7,Math.min(1.55,ref/actual))*1000)/1000:1;
  v100BodyOptics.set(name,factor);return factor;
 }
@@ -2341,9 +2361,11 @@ function toggleRole(id,{skipTravellerScroll=false}={}){
  }else{
   if(!byId(id))return;
   const picked=byId(id);
+  
   if(!canAddTomd(picked.team))return;
   if(traveller&&state.view==='builder'&&!skipTravellerScroll&&r97QueueTraveller(id))return;
   if(['fabled','loric'].includes(picked.team)){v41FlWarningDismissed=false;}
+  if(picked.creationKind==='homebrew'&&!state.scriptRoles[id])state.scriptRoles[id]=rev24.flat(picked);
   state.selected.push(id);
   if(state.orderMode==='sao')saoSort();else{
    state.selected=state.selected.filter(x=>x!==id);
@@ -2453,7 +2475,7 @@ function v74NightOffer(id,role,library){
  announceAction('Night order saved to script'+(role.name?' — '+role.name:''),library?'Update My Creations':'Save to My Creations',()=>{
   if(!valid())return;
   const before=structuredClone(state.custom),previous=state.scriptRoles[id],saved={...structuredClone(role),librarySaved:true};
-  const index=state.custom.findIndex(c=>c.id===id);if(index>=0)state.custom[index]=structuredClone(saved);else state.custom.push(structuredClone(saved));
+  const index=state.custom.findIndex(c=>c.id===id);if(index>=0)state.custom[index]=rev24.replaceSaved(state.custom[index],saved);else state.custom.push(structuredClone(saved));
   state.scriptRoles[id]=saved;
   if(!persist()){state.custom=before;state.scriptRoles[id]=previous;announce('Could not save character to My Creations.',4600,'error');return;}
   markDirty();render();announce(`${saved.name} ${library?'updated in':'saved to'} My Creations.`,1500,'success');
@@ -2495,11 +2517,11 @@ function commitNightScope(scope){
    creationKind:official||officialSource(role)?'modified':'homebrew',
    sourceOfficialId:official?id:(officialSource(role)||undefined),librarySaved:true};
   updateNightOrderNumber(which,changed,pending.map(x=>x===id?copyId:x),copyId);
-  if(libraryIndex>=0)state.custom[libraryIndex]=structuredClone(changed);
+  if(libraryIndex>=0)state.custom[libraryIndex]=rev24.replaceSaved(state.custom[libraryIndex],changed);
   else state.custom.push(structuredClone(changed));
   state.selected=state.selected.map(x=>x===id?copyId:x);
   if(id!==copyId)delete state.scriptRoles[id];
-  delete state.scriptRoles[copyId];
+  state.scriptRoles[copyId]=rev24.flat(changed);
   // Leave an explicit per-project night ordering to preserve the entire edited sequence.
   const opposite=which==='firstNight'?'otherNight':'firstNight';
   const originalOpposite=nightEntries(opposite).map(e=>e.id);
@@ -2664,7 +2686,7 @@ function openCharacterModal(){
  modal.classList.add('character-modal-open');modal.setAttribute('aria-hidden','false');
  positionNotificationArea();
  const fields=modal.querySelector('.character-modal-fields');if(fields)fields.scrollTop=0;
- if(window.SSSWorkshop)SSSWorkshop.open();focusInitial(editor.baseRole?'custom-ability':'custom-name',editor.baseRole?'end':'start');
+ if(window.SSSWorkshop)SSSWorkshop.open();window.rev24?.workshop();focusInitial(editor.baseRole?'custom-ability':'custom-name',editor.baseRole?'end':'start');
 }
 function closeCharacterModal(){
  if(window.SSSWorkshop?.surveyActive())return;
@@ -2679,8 +2701,8 @@ function newCustomForm(){
  v69Recovering=false;editor.mode='homebrew';editor.baseRole=null;editor.returnView='homebrew';editor.editingId=null;editor.image='';editor.imageRemoved=false;editor.night='firstNight';editor.positions={firstNight:-1,otherNight:-1};editor.initialPositions={firstNight:-1,otherNight:-1};editor.reminders={firstNight:'',otherNight:''};
  $('homebrew-form').reset();$('custom-reminders').value='';$('custom-setup').checked=false;$('custom-original-id').value='';$('custom-editor-heading').textContent='Create character';$('custom-save-button').textContent='Save to My Creations';$('custom-image-file').value='';$('custom-image-url').value='';$('custom-reset').hidden=true;refreshCustomEditor();openCharacterModal();
 }
-function openCharacterEditor(id,from='builder'){
- const r=(from==='homebrew'?state.custom.find(c=>c.id===id):null)||byId(id);if(!r)return;editor.mode=officialSource(r)||r.edition!=='homebrew'?'modified':'homebrew';
+function openCharacterEditor(id,from='builder',variant=null){
+ const r=variant||(from==='homebrew'?state.custom.find(c=>c.id===id):null)||byId(id);if(!r)return;editor.mode=officialSource(r)||r.edition!=='homebrew'?'modified':'homebrew';
  editor.baseRole=structuredClone(r);editor.returnView=from;editor.editingId=r.id;editor.image=Array.isArray(r.image)?r.image[0]||roleIcon(r):r.image||roleIcon(r)||'';editor.imageRemoved=false;editor.night='firstNight';
  editor.positions={firstNight:guessPosition('firstNight',r),otherNight:guessPosition('otherNight',r)};editor.initialPositions={...editor.positions};
  editor.reminders={firstNight:r.firstNightReminder||'',otherNight:r.otherNightReminder||''};
@@ -2705,7 +2727,7 @@ async function saveCustom(e){
  e.preventDefault();if(v62SaveBusy||window.SSSWorkshop?.surveyActive())return;const name=$('custom-name').value.trim(),ability=window.SSSWorkshop?SSSWorkshop.ability():$('custom-ability').value.trim();
  if(!CATEGORIES.includes($('custom-team').value)){window.SSSWorkshop?.tab('general');v69WorkshopNotice('Please select a character type in the General tab.');return;}
  if(!name||!$('custom-ability').value.trim()){window.SSSWorkshop?.tab('general');v69WorkshopNotice('Please enter a character name and ability in the General tab.');return;}
- if(state.selected.includes(editor.editingId)&&!canAddTomd($('custom-team').value,editor.editingId))return;
+ if(!rev24.linked()&&state.selected.includes(editor.editingId)&&!canAddTomd($('custom-team').value,editor.editingId))return;
  if(window.SSSWorkshop&&!SSSWorkshop.nightSettingsValid()&&!['import','recovery'].includes(editor.returnView)&&!(editor.editingId&&editor.baseRole?.sssNightConfirmed===false)){SSSWorkshop.tab('night');v69WorkshopNotice('Enter a valid position for each enabled night.');return;}
  let image=editor.image;try{if(window.SSSWorkshop)image=await SSSWorkshop.saveImage();}catch(e){v69WorkshopNotice(e.message,'error');return;}
  if(image&&!validIcon(image)){v69WorkshopNotice('Please enter a valid HTTPS icon URL.');return;}
@@ -2718,7 +2740,7 @@ async function saveCustom(e){
  delete role.firstNightAfter;delete role.otherNightAfter;delete role.__override;
  if(editor.mode==='modified')role.sourceOfficialId=officialSource(original)||original.id;
  pendingRoleSave={role,originalId:editor.editingId,returnView:editor.returnView,kind:editor.mode};
- if(editor.returnView==='import'||editor.returnView==='recovery'){completeCharacterSave('script');}else if(editor.returnView==='builder'&&editor.mode==='homebrew'&&editor.editingId&&!isSavedCharacterVersion(editor.baseRole)){
+ if(editor.returnView==='import'||editor.returnView==='recovery'){completeCharacterSave('script');}else if(editor.returnView==='builder'&&editor.mode==='homebrew'&&editor.editingId&&!isSavedCharacterVersion(editor.baseRole)&&!rev24.linked()){
   const old=editor.baseRole,oldId=editor.editingId;
   if(old?.sssImportedFrom&&v69Needs(old)&&!v69Needs(role)&&v70ImportSession?.identity===state.scriptRoles&&v70ImportSession.conflictReviewed.has(oldId)){
    pendingRoleSave.protectedCompletion=true;
@@ -2768,14 +2790,16 @@ function offerSaveToLibrary(){
 }
 function completeCharacterSave(scope,overwriteId=null){
  const p=pendingRoleSave;if(!p)return;
- const inScript=p.originalId&&state.selected.includes(p.originalId);
+ const revisionSave=scope==='library'&&p.kind==='homebrew'&&p.originalId===overwriteId&&rev24.linked();
+ const inScript=!revisionSave&&p.originalId&&state.selected.includes(p.originalId);
  const previously=p.originalId?byId(p.originalId):null;
  const replaceOld=p.originalId;
  const recovering=v69Recovering&&editor.returnView==='recovery';const guided=editor.returnView==='import'||recovering;const id=scope==='library'?(overwriteId||((previously?.librarySaved&&!state.custom.some(r=>r.id===p.originalId))?p.originalId:uniqueCharacterId(p.kind==='modified'?'mod':'homebrew'))):(inScript&&replaceOld&&p.kind==='homebrew'?replaceOld:uniqueCharacterId('script'));
  const result={...p.role,id,librarySaved:scope==='library'};const before=structuredClone(state);const protectedSave=editor.returnView==='import'||recovering||p.protectedCompletion===true;
  if((inScript||recovering||(editor.returnView==='builder'&&scope==='script'))&&!canAddTomd(result.team,replaceOld)){closeModals();suspendCharacterEditor(false);pendingRoleSave=null;pendingRoleConflict=null;return;}
  if(scope==='library'){
-  state.custom=state.custom.filter(r=>r.id!==id);state.custom.push({...result});
+  if(revisionSave){rev24.commit(result);return;}
+  const savedResult=rev24.replaceSaved(state.custom.find(r=>r.id===id),result,true);state.custom=state.custom.filter(r=>r.id!==id);state.custom.push(savedResult);
  }
  if(inScript){
   state.selected=state.selected.map(x=>x===replaceOld?id:x);
@@ -2841,7 +2865,7 @@ function cancelCharacterEdit(){
 function deleteCustom(id){const r=state.custom.find(x=>x.id===id)||state.overrides[id];if(!r)return;
  pendingCreationDelete=id;
  $('delete-creation-title').textContent='Delete Character?';
- $('delete-creation-message').textContent=`Delete “${r.name}” from My Creations? This cannot be undone.`;
+ $('delete-creation-message').textContent=`Delete “${r.name}” and all its revisions from My Creations? This cannot be undone.`;
  showModal('delete-creation-modal');return true;
 }
 async function confirmDeleteCreation(){
@@ -2935,7 +2959,12 @@ async function v69RenameProject(copy){
   if(!all.some(p=>p.id===pending.id))throw Error('The saved project no longer exists.');
   const id=copy?makeId():pending.id,revision=changeRevision;
   const snapshot={...structuredClone(projectPayload()),id,title:pending.title,author:pending.author};
+  if(!copy){
+   const prior=all.find(p=>p.id===id);
+   Object.assign(snapshot,{rid:prior.rid||'0',rname:prior.rname||'Original',variants:(prior.variants||[]).map(v=>({...v,title:snapshot.title}))});
+  }
   await dbSave(snapshot);
+  state.activeRid=snapshot.rid||'0';
   if(state.projectId!==pending.id)throw Error('The active project changed during saving.');
   state.projectId=id;
   v68AutoProject=id;
@@ -2965,7 +2994,7 @@ async function v69RenameProject(copy){
 
 function downloadFile(name,data,type='application/json'){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);}
 function fileBase(){return (state.title||'Untitled Script').replace(/[^a-z0-9-_ ]/gi,'').trim().replace(/\s+/g,'-')||'script';}
-function projectPayload(){return {format:'simple-script-studio-project',version:5,modified:new Date().toISOString(),id:state.projectId,title:state.title,author:state.author,selected:[...state.selected],custom:state.custom,overrides:state.overrides,scriptRoles:state.scriptRoles,decorPositions:state.decorPositions,scriptRules:state.scriptRules,savedRules:state.savedRules,hiddenJinxes:state.hiddenJinxes,official:state.fullData?state.official:null,nights:state.nights,design:state.design,orderMode:state.orderMode,nightOverrides:state.nightOverrides,backZones:state.backZones,backEnabled:state.backEnabled,backReaders:state.backReaders,backLastZones:state.backLastZones};}
+function projectPayload(){return {format:'simple-script-studio-project',version:5,modified:new Date().toISOString(),id:state.projectId,title:state.title,author:state.author,selected:[...state.selected],custom:state.custom.map(rev24.flat),overrides:state.overrides,scriptRoles:Object.fromEntries(Object.entries(state.scriptRoles).map(([k,v])=>[k,rev24.flat(v)])),decorPositions:state.decorPositions,scriptRules:state.scriptRules,savedRules:state.savedRules,hiddenJinxes:state.hiddenJinxes,official:state.fullData?state.official:null,nights:state.nights,design:state.design,orderMode:state.orderMode,nightOverrides:state.nightOverrides,backZones:state.backZones,backEnabled:state.backEnabled,backReaders:state.backReaders,backLastZones:state.backLastZones};}
 async function readJsonFile(file){return JSON.parse(await file.text());}
 function restoreProjectObj(p,mergeCollection=true){nightOverflowDismissed=false;if(!['simple-script-studio-project','clocktower-script-studio-project'].includes(p?.format))throw Error('That is not a Simple Script Studio project. Use the JSON File import option instead.');window.SSSHealthUI?.reset();if(Array.isArray(p.official)&&p.official.length>25){state.official=normalizeOfficial(p.official);state.fullData=true;}if(p.nights)state.nights=normalizeNight(p.nights);state.custom=mergeCollection&&Array.isArray(p.custom)?[...state.custom,...p.custom.filter(r=>!state.custom.some(x=>x.id===r.id))]:state.custom;state.overrides=mergeCollection?(p.overrides||{}):state.overrides;state.scriptRoles=structuredClone(p.scriptRoles||{});for(const id of p.selected||[]){
  if(!state.scriptRoles[id]){
@@ -2974,7 +3003,7 @@ function restoreProjectObj(p,mergeCollection=true){nightOverflowDismissed=false;
  }
 }state.decorPositions=p.decorPositions||{};state.scriptRules=p.scriptRules||[];if(mergeCollection)state.savedRules=[...state.savedRules,...(p.savedRules||[]).filter(x=>!state.savedRules.some(y=>y.id===x.id))];state.hiddenJinxes=p.hiddenJinxes||[];state.selected=Array.isArray(p.selected)?p.selected.filter(x=>typeof x==='string'):[];state.title=String(p.title||'Untitled Script');state.author=String(p.author||'');state.design=r13RestoreDesign(p.design);
  const sd=p.design||{};if(!sd.sidebarColor&&p.sidebarColor){state.design.sidebarColor=p.sidebarColor;if(typeof sd.sidebarMatchBack!=='boolean')state.design.sidebarMatchBack=state.design.sidebarColor===state.design.backThemeColor;}
- if(!p.design?.scriptNameColor)state.design.scriptNameColor=p.design?.scriptCharactersColored===false?'black':'coloured';if(!p.design?.tomdColor&&p.design?.scriptHeadersColored===false)state.design.tomdColor=p.design?.scriptTextColor==='white'?'cream':'black';if(p.design&&!('scriptSeparatorColor' in p.design))state.design.scriptSeparatorColor=p.design.scriptHeadersColored===false?'black':'coloured';state.orderMode=p.orderMode||'sao';state.nightOverrides=p.nightOverrides||null;restoreBackLayout(p);state.projectId=p.id||null;state.dirty=false;state.previewPage=1;clearPendingNight();clearRuleNotifications();pendingRuleSpace=null;v41FlWarningDismissed=false;
+ if(!p.design?.scriptNameColor)state.design.scriptNameColor=p.design?.scriptCharactersColored===false?'black':'coloured';if(!p.design?.tomdColor&&p.design?.scriptHeadersColored===false)state.design.tomdColor=p.design?.scriptTextColor==='white'?'cream':'black';if(p.design&&!('scriptSeparatorColor' in p.design))state.design.scriptSeparatorColor=p.design.scriptHeadersColored===false?'black':'coloured';state.orderMode=p.orderMode||'sao';state.nightOverrides=p.nightOverrides||null;restoreBackLayout(p);state.activeRid=p.rid||'0';state.projectId=p.id||null;state.dirty=false;state.previewPage=1;clearPendingNight();clearRuleNotifications();pendingRuleSpace=null;v41FlWarningDismissed=false;
  v54LoadingLayout=true;switchView('builder');resetV6Preview();persist();render();v54FinishLoadLayout();}
 let v54LoadingLayout=false,v54LoadGeneration=0;
 function v54FinishLoadLayout(){const generation=++v54LoadGeneration;v54LoadingLayout=true;$('v41-header-status').hidden=true;
@@ -3088,6 +3117,8 @@ async function v74r3RestoreDraftAuto(){
 function v68CancelAutoTimer(){clearTimeout(v68AutoTimer);v68AutoTimer=null;}
 function v68CloseSaveMenu(){const menu=$('v68-save-menu');if(menu){menu.hidden=true;$('v68-save-options').setAttribute('aria-expanded','false');}}
 function v68SyncSaveMenu(){
+ $('revMenu').disabled=!state.projectId;
+ $('revMenu').title=state.projectId?'Manage revisions':'Save your project to create revisions';
  const box=$('v68-auto-save');
  if(!box)return;
  const on=v68AutoOn(),named=v68Named();
@@ -3174,9 +3205,11 @@ async function v68DoSave(automatic){
   let overwritten=false;let duplicate=existing.find(p=>p.id!==id&&canonicalProjectName(p.title)===canonicalProjectName(title));
   if(duplicate&&automatic){v68AutoFailed=true;announce(`A project called “${duplicate.title}” already exists. Choose a different name to keep both projects safe.`,4600,'warning');return false;}
   if(duplicate){v71InterruptRoutine();const decision=await v71DuplicateProject(title,id,existing);if(!decision)return false;title=decision.title;id=decision.id;overwritten=!!decision.overwrite;} 
-  const p={...snapshot,id,title};v68Writing=true;updateSaveStatus();await dbSave(p);
+  const previous=existing.find(x=>x.id===id);
+  if(previous&&id===startingId&&(previous.rid||'0')!==(state.activeRid||'0'))throw Error('The active revision changed. Save a copy or reopen the project.');
+  const p={...snapshot,id,title,rid:previous?.rid||'0',rname:previous?.rname||'Original',variants:(previous?.variants||[]).map(v=>({...v,title}))};v68Writing=true;updateSaveStatus();await dbSave(p);
   if(state.projectId!==startingId)throw Error('The active project changed during saving.');
-  state.projectId=id;if(title!==state.title.trim()){state.title=title;render();}if(saveAs||id!==startingId)v68AutoProject=v74r3AutoPreference(id)?id:null;
+  state.activeRid=p.rid;state.projectId=id;if(title!==state.title.trim()){state.title=title;render();}if(saveAs||id!==startingId)v68AutoProject=v74r3AutoPreference(id)?id:null;
   v68SavedTitle=canonicalProjectName(title);v68LastAuto=automatic;v68AutoFailed=false;
   if(changeRevision===revision&&canonicalProjectName(state.title)===canonicalProjectName(p.title))state.dirty=false;
   v68Writing=false;persist();updateSaveStatus(!state.dirty);
@@ -3245,7 +3278,7 @@ async function renderProjects(){
  projects=v90Ordered(projects,'projects',true);
  root.innerHTML=projects.length?projects.map(p=>{
   const when=p.modified?new Date(p.modified).toLocaleDateString('en-GB'):'Unknown date';
-  return `<div class="project-card" ${v90CardAttrs(p.id,"projects","projects")}><div class="eyebrow">SAVED SCRIPT</div><h3>${safe(p.title||'Untitled Script')}</h3><p>Created by ${safe(p.author||'—')} · ${p.selected?.length||0} characters</p><small>Last saved ${safe(when)}</small><div class="card-actions"><button class="button primary" data-open-saved="${safe(p.id)}">Open</button><button data-rename-saved="${safe(p.id)}">Rename</button><button data-delete-saved="${safe(p.id)}">Delete</button></div></div>`;
+  return `<div class="project-card" ${v90CardAttrs(p.id,"projects","projects")}>${rev24.button('project',p.id)}<div class="eyebrow">${safe(p.rname||'Original')}</div><button class="modal-x revDel" aria-label="Delete project" data-delete-saved="${safe(p.id)}">×</button><h3>${safe(p.title||'Untitled Script')}</h3><p>Created by ${safe(p.author||'—')} · ${p.selected?.length||0} characters</p><small>Last saved ${safe(when)}</small><div class="card-actions"><button data-rename-saved="${safe(p.id)}">✎ Rename</button><button class="button primary" data-open-saved="${safe(p.id)}">Open</button></div></div>`;
  }).join('') :'<div class="empty-state">No saved projects yet. Build a script and click Save Project to add it here.</div>';
  v93RefreshPendingGap('projects');
 }
@@ -3294,7 +3327,7 @@ async function renameSaved(id){
    announce('A different project already has that name. Please choose another.');
    return;
   }
-  p.title=name.trim();
+  p.title=name.trim();for(const v of p.variants||[])v.title=p.title;
   p.modified=new Date().toISOString();
   await dbSave(p);
   if(state.projectId===id){state.title=p.title;markDirty();render();}
@@ -3309,7 +3342,7 @@ async function deleteSaved(id){
  v68CancelAutoTimer();
  try{
   if(v68ActiveSave)await v68ActiveSave;
-  if(await v56Decision('Delete Project?','Delete this saved project? This cannot be undone.','Delete Project')!=='confirm')return;
+  if(await v56Decision('Delete Project?','Delete this project and all its revisions? This cannot be undone.','Delete Project')!=='confirm')return;
   await dbDelete(id);
   try{v74r3SetAutoPreference(id,false);}catch(e){console.warn(e);}
   if(state.projectId===id){
@@ -5158,7 +5191,7 @@ function completeRuleSpaceDecision(yes){
 function v97AddCreationToScript(id){
  if(state.selected.includes(id)){announce('Already on script.');return false;}
  const chosen=state.custom.find(r=>r.id===id)||state.overrides[id];if(!chosen)return false;
- const previous=state.scriptRoles[id];state.scriptRoles[id]=structuredClone(chosen);
+ const previous=state.scriptRoles[id];state.scriptRoles[id]=rev24.flat(chosen);
  v97WithMeasuredBuilder(()=>toggleRole(id));
  if(!state.selected.includes(id)){if(previous===undefined)delete state.scriptRoles[id];else state.scriptRoles[id]=previous;return false;}
  announce(`${chosen.name} added to script.`,1800,'success');return true;
@@ -5197,7 +5230,7 @@ function v71SyncSelection(){
  }
 }
 function v71ExitSelection(){v71SelectionMode=false;v71Selected.clear();}
-function v71Actions(r,rule=false){const id=safe(r.id),name=safe(rule?r.title:r.name);if(v71SelectionMode&&!rule)return `<label class="v71-select-box"><input type="checkbox" data-v71-select="${id}" aria-label="Select ${name}" ${v71Selected.has(r.id)?'checked':''}></label><div class="card-actions v71-card-actions v90-selection-spacer" aria-hidden="true"></div>`;return `<button type="button" class="modal-x v71-delete v71-hover-action" ${rule?'data-rule-delete-library':'data-delete-custom'}="${id}" aria-label="Delete ${name}" data-tooltip="Delete ${rule?'Script Rule':'character'}" data-tooltip-delay="400">×</button><div class="card-actions v71-card-actions v71-hover-action"><button type="button" ${rule?'data-rule-edit-library':'data-edit'}="${id}">✎ Edit</button><button type="button" ${rule?'data-rule-add-library':'data-add-creation'}="${id}">+ Add to Script</button></div>`;}
+function v71Actions(r,rule=false){const id=safe(r.id),name=safe(rule?r.title:r.name);if(v71SelectionMode&&!rule)return `<label class="v71-select-box"><input type="checkbox" data-v71-select="${id}" aria-label="Select ${name}" ${v71Selected.has(r.id)?'checked':''}></label><div class="card-actions v71-card-actions v90-selection-spacer" aria-hidden="true"></div>`;return `${!rule&&r.creationKind==='homebrew'?rev24.button('character',r.id):''}<button type="button" class="modal-x v71-delete v71-hover-action" ${rule?'data-rule-delete-library':'data-delete-custom'}="${id}" aria-label="Delete ${name}" data-tooltip="Delete ${rule?'Script Rule':'character'}" data-tooltip-delay="400">×</button><div class="card-actions v71-card-actions v71-hover-action"><button type="button" ${rule?'data-rule-edit-library':'data-edit'}="${id}">✎ Edit</button><button type="button" ${rule?'data-rule-add-library':'data-add-creation'}="${id}">+ Add to Script</button></div>`;}
 function v71NightStatus(r,n){if(r.sssNightUnresolved?.includes(n)||(r.sssNightConfirmed===false&&!Array.isArray(r.sssNightUnresolved)&&nightValueFor(r,n)<=0))return 'Position needs review';const pos=nightValueFor(r,n);return pos>0?'Wakes · '+String(Number(pos.toPrecision(12))):'Does not wake';}
 function v71Completion(r){const tabs=window.SSSWorkshop?.savedCompletion(r)||[];return `<div class="v71-completion"><span class="v71-field">Workshop Completion</span><div class="v71-completion-row">${tabs.map(t=>`<button type="button" class="v71-tab-tick ${t.done?'complete':''}" data-v71-tab="${t.key}" data-v71-edit="${safe(r.id)}" data-tooltip="${safe(t.name)} — ${t.done?'Complete':'Incomplete'}" data-tooltip-delay="400" aria-label="${safe(t.name)} — ${t.done?'Complete':'Incomplete'}" ${v71SelectionMode?'disabled':''}>${t.done?'✓':'○'}</button>`).join('')}<span>${tabs.filter(t=>t.done).length}/${tabs.length}</span></div></div>`;}
 function galleryCharacterCard(r){return `<div class="homebrew-card sss-gallery-card v71-card ${v71SelectionMode?'v71-selecting':''}" data-v71-card="${safe(r.id)}" ${v90CardAttrs(r.id,state.creationsTab,r.team,!v71SelectionMode)}><div class="sss-gallery-identity" data-team="${safe(r.team)}">${icon(r)}<strong>${safe(r.name)}</strong></div>${indicatorFor(r)}${v71Actions(r)}</div>`;}
@@ -6819,7 +6852,7 @@ function v72CommitPendingUpdates(session){
   }
   const before={custom:structuredClone(state.custom),selected:[...state.selected],scriptRoles:structuredClone(state.scriptRoles),nightOverrides:structuredClone(state.nightOverrides)};
   const next={...structuredClone(role),id:target.id,librarySaved:true};
-  state.custom=state.custom.map(c=>c.id===target.id?structuredClone(next):c);
+  state.custom=state.custom.map(c=>c.id===target.id?rev24.replaceSaved(c,next,true):c);
   state.selected=state.selected.map(x=>x===id?target.id:x);
   delete state.scriptRoles[id];
   state.scriptRoles[target.id]=next;
@@ -6878,6 +6911,12 @@ async function v71ResolveImportConflicts(session){
  }session.ids.delete(id);session.ids.add(target.id);session.conflictReviewed.add(target.id);markDirty();render();}}
 
 // V7.2 shared modal lifecycle. Native hidden state remains the authority for application logic.
+function studioPanelMotion(panel,opening,delay=0){
+ const frames=[{transform:'scale(.78)',opacity:0},{transform:'scale(1)',opacity:1}];
+ const a=panel.animate(opening?frames:frames.reverse(),{duration:opening?170:135,delay,easing:opening?'cubic-bezier(.2,.7,.2,1)':'ease-in-out',fill:'both'});
+ a.id='v72-modal';
+ return a;
+}
 function v72InstallModalMotion(){
  const selector='.modal-backdrop,#custom-view';
  const active=new Set(),panels=new Map(),lastFocus=new Map();let backdropTimer=null,until=0,previousFocus=null,lastOutsideFocus=document.activeElement;
@@ -6893,7 +6932,7 @@ function v72InstallModalMotion(){
    const panel=panels.get(root);
    panel?.getAnimations().filter(a=>a.id==='v72-modal').forEach(a=>a.cancel());
    if(motion&&panel&&root.isConnected){
-    const a=panel.animate([{transform:'scale(1)',opacity:1},{transform:'scale(.78)',opacity:0}],{duration:135,easing:'ease-in-out',fill:'both'});
+    const a=studioPanelMotion(panel,false);
     a.id='v72-modal';
     until=Math.max(until,now+160);
    }
@@ -6901,7 +6940,7 @@ function v72InstallModalMotion(){
   }
   for(const root of roots){if(!isOpen(root)){if(root.id!=='custom-view')root.inert=true;continue;}if(active.has(root))continue;const panel=panelFor(root);if(!panel)continue;if(!active.size&&backdrop.hidden){previousFocus=lastOutsideFocus;}
    active.add(root);panels.set(root,panel);lastFocus.set(root,document.activeElement);if(root.id!=='custom-view')root.inert=false;panel.getAnimations().filter(a=>a.id==='v72-modal').forEach(a=>a.cancel());
-   if(motion){const a=panel.animate([{transform:'scale(.78)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:170,delay:Math.max(0,until-now),easing:'cubic-bezier(.2,.7,.2,1)',fill:'both'});a.id='v72-modal';a.finished.then(()=>{if(isOpen(root)&&a.playState==='finished')a.cancel();}).catch(()=>{});}
+   if(motion){const a=studioPanelMotion(panel,true,Math.max(0,until-now));a.id='v72-modal';a.finished.then(()=>{if(isOpen(root)&&a.playState==='finished')a.cancel();}).catch(()=>{});}
   }
   clearTimeout(backdropTimer);if(active.size){
    backdrop.hidden=false;

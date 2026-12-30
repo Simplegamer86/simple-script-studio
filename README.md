@@ -1,4 +1,4 @@
-# Simple Script Studio · Beta v2.3
+# Simple Script Studio · Beta v2.5
 
 **Create, check, customise and print Blood on the Clocktower scripts.**
 
@@ -8,7 +8,7 @@ Simple Script Studio is a free, community-made tool for Storytellers and script 
 
 [Download the public beta](https://github.com/Simplegamer86/simple-script-studio/archive/refs/heads/main.zip). Extract the whole folder and open `index.html` in a desktop browser. Keep the files together. An internet connection is needed to fetch the full official character list and artwork.
 
-Projects are stored in your browser. Export important projects before moving folders, switching browsers or changing from a local copy to the website.
+Projects are stored in your browser. Use App Settings → Back up my data before moving folders, switching browsers or changing from a local copy to the website. Restore my data keeps existing work. Projects and homebrew characters support named revisions.
 
 ## Build your first script
 
@@ -18,6 +18,8 @@ Projects are stored in your browser. Export important projects before moving fol
 
 ## Fonts
 
-This public edition includes Cinzel, Cinzel Decorative, Newsreader and Open Sans. See [font notices](title-fonts/notices). Other display fonts use local installations or fallbacks. Missing fonts can change the print layout.
+New scripts use Arimo for character abilities and night instructions. Alegreya Sans, Alice, Courgette and Courier Prime are also available. Older designs retain their previous selection. See [body font licences](body-fonts/notices) and [display font notices](title-fonts/notices). Missing local fonts can change the print layout.
+
+GitHub Pages indexes licensed TTF, OTF, WOFF and WOFF2 files placed directly in `title-fonts/`, `header-fonts/`, `character-fonts/` and `body-fonts/`. Keep filenames stable for saved projects. Preconfigured title fonts shared with character names and headers only need one copy in `title-fonts/`.
 
 Simple Script Studio is an independent fan project and is not affiliated with The Pandemonium Institute.

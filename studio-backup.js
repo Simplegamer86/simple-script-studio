@@ -64,6 +64,7 @@
    let index=0;
    while(true){
     if(label==='title'&&original.libraryId===original.id)item.libraryId=item.id;
+    for(const v of item.variants||[]){v.id=item.id;if(item.format)v.title=item.title}
     const found=ids.get(item.id);
     if(found&&equal(found,item))break;
     if(!found&&!names.has(canonicalProjectName(item[label]))){
@@ -106,6 +107,7 @@
   };
   const presets=append(presetsOf(storage),presetsOf(from),'name','imported-',design);
   function project(p){
+   for(const variant of p.variants||[])project(variant);
    design(p);
    const role=id=>ref(roles.map,id);
    p.selected=p.selected.map(role);
@@ -159,6 +161,9 @@
    if(ids.length)orders[key]=[...new Set([...(orders[key]||[]),...ids])];
   }
   if(Object.keys(orders).length)storage[V90_ORDER_KEY]=JSON.stringify(orders);
+  for(const item of [...roles.added,...projects.added])for(const v of item.variants||[]){
+   v.id=item.id;if(item.title)v.title=item.title;
+  }
   const counts=[projects,roles,rules,presets,fonts].map(g=>g.added.length);
   const summary='Adding '+['project','character','rule','preset','font'].map((label,i)=>counts[i]+' '+label+(counts[i]===1?'':'s')).join(', ');
   return {storage,projects:projects.added,fonts:fonts.all,fresh,summary,empty:!fresh&&!counts.some(Boolean)};
@@ -212,7 +217,9 @@
   v68ValidateProject({...incoming,format:'simple-script-studio-project'});
   check(Array.isArray(incoming.hiddenJinxes)&&object(incoming.scriptRoles)&&object(incoming.overrides));
   check(data.fonts.every(f=>f.id==='User Font'||/^user-[a-zA-Z0-9-]+$/.test(f.id)));
-  for(const p of data.projects)v68ValidateProject(p);
+  for(const p of data.projects){
+   for(const v of [p,...(p.variants||[])])v68ValidateProject(v);
+  }
   const previous=JSON.parse(await capture()).data;
   const next=plan(data,previous,await dbGetPref('studio-last-import')===envelope.checksum);
   next.checksum=envelope.checksum;
@@ -225,7 +232,7 @@
  }
  const save=$('export-studio'),load=$('import-studio');
  const picker=document.createElement('input');
- picker.type='file';picker.accept='.sss-backup';picker.hidden=true;document.body.append(picker);
+ picker.type='file';picker.accept='.sss-backup';picker.hidden=true;$('backup24').append(picker);
  async function run(file){
   if(v68Replacing||v90FontBusy||!v90FontsReady||v69RenameBusy||v69MetaPending){
    announce('Wait for Studio to finish loading or saving, then try again.',4500,'error');return;
@@ -235,6 +242,7 @@
   save.disabled=load.disabled=true;
   try{
    if(v68ActiveSave)await v68ActiveSave;
+   $('v57-theme-modal').hidden=true;
    if(file)reloading=await restoreFile(file);
    else{download(await capture());announce('Studio backup ready. Keep this file private.',4500,'success');}
   }catch(error){

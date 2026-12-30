@@ -1,0 +1,96 @@
+#project-gallery .project-card{position:relative;text-align:center;align-items:stretch}
+#project-gallery .project-card .eyebrow{margin:0 27px 8px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#project-gallery .project-card :is(h3,p,small){text-align:center}
+#project-gallery .project-card .card-actions{display:flex;border:0!important;gap:6px;padding-top:14px}
+#project-gallery .project-card .card-actions button{flex:1}
+#project-gallery .project-card :is(.revBtn,.revDel,.card-actions),.v71-card .revBtn{opacity:0;pointer-events:none;transition:opacity .15s}
+#project-gallery .project-card:is(:hover,:focus-within) :is(.revBtn,.revDel,.card-actions),.v71-card:is(:hover,:focus-within) .revBtn{opacity:1;pointer-events:auto}
+body .project-card .revDel,body .revBtn,#revWorkshop{position:absolute;top:6px;right:6px;width:24px;height:24px;padding:0;display:grid;place-items:center;line-height:1;z-index:4}
+body .revBtn{left:6px;right:auto}
+body .sss-gallery-card>.role-origin-symbol{left:50%!important;transform:translateX(-50%);right:auto!important}
+#custom-view .character-modal-panel>.section-heading{position:relative;text-align:center;justify-content:center;padding-inline:55px}
+#custom-view .character-modal-panel>.section-heading>div:first-child{width:100%;text-align:center}
+#custom-view #back-homebrew,#revWorkshop{position:absolute;top:50%;transform:translateY(-50%);right:20px;width:32px;height:32px}
+#revWorkshop{left:20px;right:auto}
+#revWorkshop[hidden],#revision24 [hidden]{display:none!important}
+#revMenu{width:100%;margin-top:10px}
+#v57-theme-modal .v57-theme-panel{overflow:auto}
+#v57-theme-modal #v57-theme-title,#v57-theme-modal #backup24 h2{border:none!important;padding-bottom:0;margin-bottom:0}
+#v57-theme-modal #theme-options{border:0;padding-top:0}
+#backup24{margin-top:20px;border-top:1px solid #8888;padding-top:16px}
+#backup24 p,#revision24 p{font-size:13px;line-height:1.5;margin:8px 0 14px}
+#backup24>div{display:flex;gap:8px}
+#backup24 button{flex:1}
+#backup24 small{display:block;margin-top:10px}
+#revision24{position:fixed;inset:0;margin:auto;width:min(440px,94vw);max-height:90dvh;overflow:auto;background:var(--panel,#191919);color:var(--text,#fff);padding:24px;border:1px solid #a6784b;border-radius:0}
+#revision24::backdrop{background:#000a}
+#revision24 h2{margin:0 22px 0 0;font-size:21px}
+#revision24 .revClose{position:absolute;right:10px;top:10px}
+#revision24 .revList{max-height:46vh;overflow:auto;margin:14px 0}
+#revision24 :is(.revRow,label,footer){display:flex;align-items:center;gap:9px;padding:6px 0}
+#revision24 input[type=text]{flex:1;min-width:0;padding:8px}
+#revision24 input[type=checkbox]{flex:none}
+#revision24 .revNew{width:100%}
+#revision24 footer{justify-content:flex-end}
+#revision24 output{display:block;color:#e78372}
+#revision24 .revRemove{opacity:0}
+#revision24 .revRow:is(:hover,:focus-within) .revRemove{opacity:1}
+@media(hover:none){body :is(.revBtn,.revDel,.project-card .card-actions,.revRemove){opacity:1!important;pointer-events:auto!important}}
+#revision24{background:var(--ui-surface);color:var(--ui-ink);border-color:var(--ui-rule);border-top:2px solid var(--ui-accent);font-size:14px}
+#revision24 h2{font-family:'Cinzel',Georgia,serif;font-weight:500;font-variant:small-caps}
+#revision24 :is(button,input[type=text]){border:1px solid var(--ui-rule);border-radius:0;color:var(--ui-ink);background:var(--ui-control);min-height:32px}
+#revision24 input[type=text]{background:transparent;border-color:transparent}
+#revision24 input[type=text]:not([readonly]):is(:hover,:focus){background:var(--ui-field);border-color:var(--ui-accent)}
+#revision24 input[placeholder]{border-color:var(--ui-rule);background:var(--ui-field)}
+#revision24 button.primary{background:var(--ui-solid);color:var(--ui-solid-ink);font-weight:700}
+#revision24 button:hover{border-color:var(--ui-accent)}
+#revision24 .revClose{min-height:24px}
+#revision24 .v71-switch:checked{background:var(--ui-accent);opacity:1}
+#revision24 .revRow{padding-right:38px;position:relative}
+#revision24 .revRemove{position:absolute;right:2px;width:28px}
+#revision24 .revList label{justify-content:flex-start;overflow-wrap:anywhere}
+#revision24 footer button{padding:6px 12px}
+#revision24 strong{color:var(--ui-accent)}
+#revision24 .revRow input[role=switch]:checked{background:var(--ui-solid)!important}
+#revision24 .revRow input[role=switch]:checked::before{background:var(--ui-solid-ink)}
+#revision24 .revRow input[type=text]:read-only{cursor:default}
+#revision24 button:disabled{opacity:.55}
+#revision24 input::placeholder{color:var(--ui-secondary)}
+#revision24 .revList label{cursor:pointer}
+#revision24 .revRow span{overflow-wrap:anywhere;min-width:0}
+#revision24 .revRow:has(span){padding-right:0}
+#project-gallery .project-card .eyebrow{text-transform:uppercase}
+#homebrew-view .v71-list-card .revBtn{top:4px}
+/* Paired controls share a hit area, outline and hover treatment. */
+#homebrew-view .v71-card :is(.revBtn,.v71-delete),#project-gallery .project-card :is(.revBtn,.revDel),#custom-view.character-modal-open .character-modal-panel>.section-heading :is(#revWorkshop,#back-homebrew):not([hidden]){
+ box-sizing:border-box!important;display:grid;place-items:center;padding:0!important;margin:0!important;
+ width:23px!important;height:23px!important;min-width:0!important;min-height:0!important;
+ border:1px solid var(--ui-rule)!important;background:var(--ui-control)!important;color:var(--ui-ink)!important;
+ border-radius:0!important;font-size:16px!important;line-height:1!important
+}
+#homebrew-view .v71-card .revBtn{left:7px;top:4px}
+#custom-view.character-modal-open .character-modal-panel>.section-heading :is(#revWorkshop,#back-homebrew):not([hidden]){width:32px!important;height:32px!important;font-size:21px!important}
+#custom-view #revWorkshop svg{width:16px;height:16px}
+#custom-view .character-modal-panel>.section-heading .eyebrow{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#custom-view .character-modal-panel>.section-heading>div:first-child{min-width:0}
+#revision24.revLeaving{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ #revision24::backdrop{animation:v68-modal-in 170ms ease both}
+ #revision24.revLeaving::backdrop{animation:v68-modal-out 135ms ease both}
+ body :is(#revision24 button,#revMenu,.revBtn,.revDel,#revWorkshop,#back-homebrew,.v71-delete,#backup24 button,#project-gallery .card-actions button){
+ transition:opacity 150ms ease,background-color 150ms ease,border-color 150ms ease,color 150ms ease,filter 150ms ease,scale 80ms ease!important}
+ body :is(#revision24 button,#revMenu,.revBtn,.revDel,#revWorkshop,#back-homebrew,.v71-delete,#backup24 button,#project-gallery .card-actions button):not(:disabled):is(:hover,:focus-visible){filter:brightness(1.25);scale:1.025}
+ body :is(#revision24 button,#revMenu,.revBtn,.revDel,#revWorkshop,#back-homebrew,.v71-delete,#backup24 button,#project-gallery .card-actions button):not(:disabled):active{scale:.97!important}
+ #revision24 input.v71-switch[type=checkbox]::after{transition:transform 150ms ease,background-color 150ms ease!important}
+ #revision24 input.v71-switch[type=checkbox]{transition:background-color 150ms ease,border-color 150ms ease!important}
+ #revision24 .revRow,#revision24 .revList label{animation:v68-modal-in 150ms ease both}
+}
+#homebrew-view .v71-card :is(.v71-delete,.revBtn),
+#project-gallery .project-card :is(.revDel,.revBtn){top:7px;right:7px}
+#homebrew-view .v71-card .revBtn,#project-gallery .project-card .revBtn{left:7px;right:auto}
+#homebrew-view .v71-list-card .v71-list-head{justify-content:center;padding-inline:26px;box-sizing:border-box;width:100%}
+#homebrew-view .v71-list-card .v71-list-head>div:last-child{align-items:center;flex-wrap:nowrap;max-height:none;overflow:visible;min-width:0}
+#homebrew-view .v71-list-card .v71-list-head strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#homebrew-view .v71-list-card .v71-list-head .v71-team{flex:none}
+#homebrew-view .v71-list-card .v71-list-head .icon-fallback{transform:none;width:18px;height:18px;flex-basis:18px;font-size:9px}
+#revision24 button.revClose{box-sizing:border-box;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;display:grid;place-items:center;line-height:1}

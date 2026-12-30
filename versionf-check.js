@@ -508,5 +508,5 @@ function evaluate(input={}){
  }
  return {...baseline,pace,categories,notes,known:known.length,unknown:missing,metadataGaps:[],partial:!!(global.length||scoped.length),global,interactions,sc2:result};
 }
-root.SSSHealth=Object.freeze({...legacy,evaluate,version:'Beta v2.3'});
+root.SSSHealth=Object.freeze({...legacy,evaluate,version:'Beta v2.5'});
 })(window);
