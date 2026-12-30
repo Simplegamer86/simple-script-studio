@@ -91,16 +91,24 @@ function v101MigrateWithdrawnFonts(design){
 const studioFontLabels = new Map();
 const studioFontSort = new Intl.Collator('en', {sensitivity:'base', numeric:true});
 function studioFontLabel(id){
- return studioFontLabels.get(id) || (String(id).startsWith('library:') ? id.slice(8).replace(/\.(ttf|otf|woff2?)$/i,'') : id);
+ return studioFontLabels.get(id) || (String(id).startsWith('library:') ? id.slice(8).split('/').pop().replace(/\.(ttf|otf|woff2?)$/i,'') : id);
 }
 async function loadStudioFonts(){
  if(!/^https?:$/.test(location.protocol) || !document.fonts) return;
- const manifest = await fetch('title-fonts.json',{cache:'no-cache'});
+ await Promise.all([
+  loadFontFolder('title-fonts','font-title','titleFont'),
+  loadFontFolder('header-fonts','font-section','sectionFont'),
+  loadFontFolder('character-fonts','font-name','nameFont')
+ ].map(task=>task.catch(error=>console.warn('Font folder unavailable',error))));
+}
+async function loadFontFolder(folder,selectId,designKey){
+ const title=selectId==='font-title';
+ const manifest = await fetch(folder+'.json',{cache:'no-cache'});
  if(!manifest.ok) return;
  const files = await manifest.json();
  if(!Array.isArray(files)) return;
  const existing = new Set();
- for(const sheet of document.styleSheets){
+ if(title) for(const sheet of document.styleSheets){
   if(!sheet.href || !new URL(sheet.href).pathname.endsWith('/title-fonts.css')) continue;
   for(const rule of sheet.cssRules){
    const src = rule.style?.getPropertyValue('src') || '';
@@ -118,40 +126,57 @@ async function loadStudioFonts(){
    const i=next++, name=names[i];
    const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),15000);
    try{
-    const response=await fetch('title-fonts/'+encodeURIComponent(name),{signal:controller.signal});
+    const response=await fetch(folder+'/'+encodeURIComponent(name),{signal:controller.signal});
     if(!response.ok) continue;
     const bytes=await response.arrayBuffer();
     if(await v101WithdrawnFontData(bytes)) continue;
     const label=(await v90ReadFontName(bytes,name)).trim().slice(0,120);
     if(!label || v101WithdrawnFontId(label)) continue;
-    const family='SSS Shared '+i;
+    const family='SSS Shared '+folder+' '+i;
     const face=await new FontFace(family,bytes).load();
     loaded.set(name,{face,family,label});
-   }catch(error){console.warn('Skipping unavailable title font',name,error);}
+   }catch(error){console.warn('Skipping unavailable studio font',name,error);}
    finally{clearTimeout(timer);}
   }
  }
  await Promise.all(Array.from({length:Math.min(4,names.length)},worker));
  if(!loaded.size) return;
  await document.fonts.load('500 32px '+FONTS[0][1]).catch(()=>[]);
- const select=$('font-title');
- const labels=new Set(V98_TITLE_FONTS.map(n=>n.toLowerCase()));
+ const select=$(selectId);
+ const curated=title?V98_TITLE_FONTS:V100_FLAIR_FONTS;
+ const labels=new Set(curated.map(n=>n.toLowerCase()));
+ const key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+ const aliases=new Map(curated.map(n=>[key(n),n]));
+ for(const alias of ['dum1','dumbledor1']) aliases.set(alias,'Dumbledor');
+ aliases.set('victoriandecadedemoversion','Victorian Decade');
+ const bound=new Set();
  for(const name of names){
   const entry=loaded.get(name);
   if(!entry) continue;
-  const {face,family,label}=entry, id='library:'+name;
+  const {face,family,label}=entry;
+  // Preserve the original IDs for tuned faces, including uploads with vendor filenames.
+  const stem=name.replace(/\.[^.]+$/,'');
+  const known=aliases.get(key(stem)) || aliases.get(key(label));
+  if(known && !bound.has(known)){
+   bound.add(known);
+   document.fonts.add(face);
+   const row=FONTS.find(([id])=>id===known);
+   if(row)row[1]='"'+family+'",'+row[1];
+   continue;
+  }
+  const id='library:'+(title?'':folder+'/')+name;
   const display=labels.has(label.toLowerCase()) ? label+' ('+name+')' : label;
   labels.add(label.toLowerCase());
   document.fonts.add(face);
   studioFontLabels.set(id,display);
   FONTS.push([id,'"'+family+'",Georgia,serif']);
-  v98LoadedUserFonts.add(id);
-  v98CalibrateCustomFont(id);
+  if(title){v98LoadedUserFonts.add(id);v98CalibrateCustomFont(id);}
   for(const opt of [...select.options]) if(opt.value===id) opt.remove();
   select.add(new Option(display,id));
  }
- v90SyncFontPicker();
- if(studioFontLabels.has(state.design.titleFont)) v90FontRender();
+ if(title) v90SyncFontPicker();
+ v67NameOptics.clear();
+ if(bound.size || studioFontLabels.has(state.design[designKey])) v90FontRender();
 }
 
 const v98CustomTitleFactors=new Map();

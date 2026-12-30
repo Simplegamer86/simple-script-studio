@@ -1,0 +1,15 @@
+---
+layout: null
+---
+{% assign first = true %}[
+{% for file in site.static_files %}
+  {% assign parts = file.path | split: '/' %}
+  {% assign ext = file.extname | downcase %}
+  {% if parts[1] == 'character-fonts' and parts.size == 3 %}
+    {% if ext == '.ttf' or ext == '.otf' or ext == '.woff' or ext == '.woff2' %}
+      {% unless first %},{% endunless %}{{ file.name | jsonify }}
+      {% assign first = false %}
+    {% endif %}
+  {% endif %}
+{% endfor %}
+]
