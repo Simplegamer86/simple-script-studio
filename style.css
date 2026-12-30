@@ -1976,7 +1976,6 @@ body[data-theme=blood]{--scroll-track:#25181e;--scroll-thumb:#925b65;--scroll-ho
 .back-page-sheet .back-title.illustrated-ready>.back-title-face{visibility:hidden!important}
 
 /* HOTFIX 14.3 — tested Back Page title and editor refinements */
-@font-face{font-family:'LHF Unlovable';src:local('LHF Unlovable'),local('LHFUnlovable');font-display:swap}
 .lhf-import-row{display:grid;gap:5px;margin:6px 0 10px}
 .lhf-import-row button{font-size:10px;border:1px solid var(--stroke);background:var(--panel2);color:var(--gold-bright);border-radius:5px;padding:6px;cursor:pointer}
 .lhf-import-row small{font-size:9px;color:var(--muted);line-height:1.3}
