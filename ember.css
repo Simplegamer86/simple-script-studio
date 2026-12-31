@@ -608,15 +608,18 @@ html[data-spark=saving] #ember-tour .ember-heading{font-size:clamp(17px,5.25vw,2
 
 /* Ember's home and the tip list share a single compact, keyboard-accessible panel. */
 #ember-companion {position:fixed;top:0;left:0;width:0;height:0;z-index:10010}
-#ember-companion #ember-menu {width:min(313px,calc(100vw - 18px));padding:11px 10px 10px}
+#ember-companion #ember-menu {width:min(313px,calc(100vw - 18px));padding:11px 10px 10px;overflow-x:hidden}
+/* Scaling a button at the list edge can create a 1px overflow and move the menu. */
+#ember-companion #ember-menu button {scale:none}
 #ember-companion #ember-menu .em-description {margin:0 10px 10px;font:400 13px/1.5 "DM Sans",Arial,sans-serif;color:#dbcabc}
 #ember-companion .em-description strong {color:#ffbc66;font-size:16px}
 #ember-companion .em-replays {border-top:1px solid #ac704942;padding-top:5px}
 #ember-companion #ember-list .em-back {font-size:15px;color:#ffce8d;margin:-6px 0 2px}
-#ember-companion .em-items {max-height:min(380px,calc(100vh - 192px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#825936 #241a14}
+#ember-companion .em-items {max-height:min(380px,calc(100vh - 192px));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#825936 #241a14}
 #ember-companion .em-items .em-empty {padding-top:15px;border-top:1px solid #82593655;margin-top:0}
 #ember-companion .em-row {display:flex;align-items:center;border-top:1px solid #a86f4838}
-#ember-companion .em-row button {font-size:13px;line-height:1.37;margin:0;gap:0;min-height:44px;flex:1 1 0;padding:7px 8px}
+#ember-companion .em-row button {font-size:13px;line-height:1.37;margin:0;gap:0;min-width:0;min-height:44px;flex:1 1 0;padding:7px 8px}
+#ember-companion .em-row button span {min-width:0;overflow-wrap:anywhere}
 #ember-companion .em-row button:hover {background:#fb912017}
 #ember-companion .em-row button i {display:inline-block;border-radius:50%;width:6px;height:6px;flex:none;margin-right:10px}
 #ember-companion .em-row.em-new button i {background-color:#ffac4b;box-shadow:0 0 3px #ffae4f,0 0 10px #ff812e}
