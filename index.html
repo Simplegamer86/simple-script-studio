@@ -2,19 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Simple Script Studio — Beta v2.5 · Script Checker 2.0</title>
+<title>Simple Script Studio - BETA v2.5</title>
+<meta name="description" content="Create, customise and print Blood on the Clocktower scripts. Explore game pace, balance and potential issues with Script Checker 2.0.">
 <link rel="icon" href="tower-icon.png" type="image/png">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="title-fonts.css?v=b6edd53f55"><link rel="stylesheet" href="body-fonts.css?v=4805d9bf2c"><link rel="stylesheet" href="health-critical-refinement.css"><script src="print-art.js" defer></script><script src="studio-motion.js" defer></script><script src="revisions.js?v=7324aadd2f" defer></script><script src="script.js?v=c7a6a75250" defer></script><script src="studio-backup.js?v=caec84d51e" defer></script><script src="health-keywords-contextual-cautions.js" defer></script><script src="versionf-core.js" defer></script><script src="versionf-data.js" defer></script><script src="versionf-coverage.js" defer></script><script src="versionf-survey.js" defer></script><script src="health-engine-contextual-cautions.js" defer></script><script src="versionf-check.js?v=0f2289b7b8" defer></script><script src="health-ui-critical-refinement.js" defer></script><script src="icon-infill.js" defer></script><script src="workshop-v6.js" defer></script><script src="interface-v66.js" defer></script>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="title-fonts.css?v=b6edd53f55"><link rel="stylesheet" href="body-fonts.css?v=4805d9bf2c"><link rel="stylesheet" href="health-critical-refinement.css"><script src="print-art.js" defer></script><script src="studio-motion.js" defer></script><script src="revisions.js?v=7324aadd2f" defer></script><script src="script.js?v=55635bcd07" defer></script><script src="studio-backup.js?v=caec84d51e" defer></script><script src="health-keywords-contextual-cautions.js" defer></script><script src="versionf-core.js" defer></script><script src="versionf-data.js" defer></script><script src="versionf-coverage.js" defer></script><script src="versionf-survey.js" defer></script><script src="health-engine-contextual-cautions.js" defer></script><script src="versionf-check.js?v=0f2289b7b8" defer></script><script src="health-ui-critical-refinement.js" defer></script><script src="icon-infill.js" defer></script><script src="workshop-v6.js" defer></script><script src="interface-v66.js" defer></script>
 <link rel="stylesheet" href="community-scripts.css"><script src="community-scripts.js" defer></script>
-<link rel="stylesheet" href="ui-studio.css" media="screen">
+<link rel="stylesheet" href="ui-studio.css?v=35b356d997" media="screen">
 <link rel="stylesheet" href="versionf-check.css"><link rel="stylesheet" href="versionf-survey.css">
 <link rel="stylesheet" href="ability-search.css"><script src="ability-search.js" defer></script>
 <link rel="stylesheet" href="right-panel.css" media="screen">
 <link rel="stylesheet" href="revisions.css?v=c542af8e91"><style media="screen">
 body[data-studio-theme] .sidebar .nav-button > span{font-family:'Cinzel',Georgia,serif;font-weight:600;font-size:13px;line-height:1.35}
 </style>
+<link rel="stylesheet" href="ember.css?v=4e985073a4">
+<link rel="stylesheet" href="ember-galleries.css?v=34086fbcea">
+<link rel="stylesheet" href="ember-icons.css?v=7010fadcc0">
+<link rel="stylesheet" href="ember-dev.css?v=85277ec2ce">
+<script defer src="ember-galleries.js?v=208ac59ab1"></script>
+<script defer src="ember-events.js?v=62a15b5f5f"></script>
+<script defer src="ember-dev.js?v=85ff499588"></script>
+<script defer src="ember.js?v=6ba05fcc11"></script>
 </head>
 <body data-theme="dark" data-studio-theme="coalpit" data-finish="basic">
+<div id="ember-loading" aria-label="Preparing Studio" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10">
+  <div class="el-box">
+    <img alt="" src="simple-script-studio-logo.png" width="160">
+    <div class="el-rail"><i></i></div>
+    <span>Preparing Studio</span>
+  </div>
+</div>
 <svg class="sss-svg-filters" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><filter id="sss-ivory-silhouette" x="-35%" y="-35%" width="170%" height="170%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="sssSolidAlpha"><feFuncA type="linear" slope="3" intercept="-0.75"/></feComponentTransfer><feMorphology in="sssSolidAlpha" operator="dilate" radius="0.65" result="sssDilated"/><feComposite in="sssDilated" in2="sssSolidAlpha" operator="out" result="sssEdge"/><feFlood flood-color="#fff7e6" result="sssIvory"/><feComposite in="sssIvory" in2="sssEdge" operator="in" result="sssContour"/><feMerge><feMergeNode in="sssContour"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg><div class="app-shell" id="app-shell">
   <aside class="sidebar">
     <div class="brand" aria-label="Simple Script Studio"><img src="simple-script-studio-logo.png" alt="Simple Script Studio clocktower logo"><div class="brand-sub">Beta v2.5</div></div>
@@ -52,9 +68,9 @@ body[data-studio-theme] .sidebar .nav-button > span{font-family:'Cinzel',Georgia
           <button type="button" class="control edition-open" id="edition-open" aria-haspopup="true" aria-expanded="false" aria-controls="edition-menu"><span id="edition-current">All official characters</span><span aria-hidden="true">⌄</span></button>
           <div class="edition-menu" id="edition-menu" hidden role="group" aria-label="Choose edition">
             <div class="edition-row" data-edition-row="all"><button type="button" class="edition-choose" data-edition-select="all">All official characters</button></div>
-            <div class="edition-row" data-edition-row="tb"><button type="button" class="edition-choose" data-edition-select="tb">Trouble Brewing</button><button type="button" class="edition-add-all" data-edition-add-all="tb" title="Add every Trouble Brewing character" aria-label="Add all Trouble Brewing characters">+ Add All</button></div>
-            <div class="edition-row" data-edition-row="snv"><button type="button" class="edition-choose" data-edition-select="snv">Sects &amp; Violets</button><button type="button" class="edition-add-all" data-edition-add-all="snv" title="Add every Sects &amp; Violets character" aria-label="Add all Sects &amp; Violets characters">+ Add All</button></div>
-            <div class="edition-row" data-edition-row="bmr"><button type="button" class="edition-choose" data-edition-select="bmr">Bad Moon Rising</button><button type="button" class="edition-add-all" data-edition-add-all="bmr" title="Add every Bad Moon Rising character" aria-label="Add all Bad Moon Rising characters">+ Add All</button></div>
+            <div class="edition-row" data-edition-row="tb"><button type="button" class="edition-choose" data-edition-select="tb">Trouble Brewing</button><button type="button" class="edition-add-all" data-edition-add-all="tb" title="Add every Trouble Brewing character" aria-label="Add all Trouble Brewing characters">Add All</button></div>
+            <div class="edition-row" data-edition-row="snv"><button type="button" class="edition-choose" data-edition-select="snv">Sects &amp; Violets</button><button type="button" class="edition-add-all" data-edition-add-all="snv" title="Add every Sects &amp; Violets character" aria-label="Add all Sects &amp; Violets characters">Add All</button></div>
+            <div class="edition-row" data-edition-row="bmr"><button type="button" class="edition-choose" data-edition-select="bmr">Bad Moon Rising</button><button type="button" class="edition-add-all" data-edition-add-all="bmr" title="Add every Bad Moon Rising character" aria-label="Add all Bad Moon Rising characters">Add All</button></div>
             <div class="edition-row" data-edition-row="carousel"><button type="button" class="edition-choose" data-edition-select="carousel">Experimental / Carousel</button></div>
             <div class="edition-row" data-edition-row="homebrew"><button type="button" class="edition-choose" data-edition-select="homebrew">My Creations</button></div><div class="edition-row" data-edition-row="homebrew-only"><button type="button" class="edition-choose" data-edition-select="homebrew-only">My Homebrew Characters</button></div><div class="edition-row" data-edition-row="travellers"><button type="button" class="edition-choose" data-edition-select="travellers">Travellers</button></div><div class="edition-row" data-edition-row="fabled-loric"><button type="button" class="edition-choose" data-edition-select="fabled-loric">Fabled &amp; Lorics</button></div>
           </div>

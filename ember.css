@@ -1,0 +1,689 @@
+/* Ember • private preview. Keep all visuals outside the printable sheets. */
+/* Shared by the flight clock, UI transitions and contextual entrance. */
+:root { --ember-speed:4 }
+#ember-tour:not([open]), #ember-replay[hidden], #ember-tour [hidden] {display:none!important}
+#ember-tour {
+  display:block; position:fixed; inset:0; padding:0; margin:0; width:100%; height:100%;
+  max-width:none; max-height:none; box-sizing:border-box; border:0; background:transparent;
+  outline:0; box-shadow:none; overflow:hidden; overscroll-behavior:contain;
+  color:#eee6da; text-align:left; color-scheme:dark;
+  font:400 15px/1.53 "DM Sans",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; isolation:isolate;
+}
+#ember-tour::backdrop {background:transparent}
+#ember-tour *, #ember-replay {box-sizing:border-box}
+#ember-tour canvas {display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ember-tour .ember-note {
+  --gap:24px; position:absolute; margin:0; width:396px;
+  padding:18px var(--gap) 20px; max-height:calc(100% - 24px); overflow:auto;
+  background-color:#171513;
+  background-image:linear-gradient(120deg,rgba(27,24,22,.90),rgba(15,14,14,.96)),url('studio-forge.webp');
+  background-size:cover; background-position:center;
+  box-shadow:0 16px 54px #000a,0 2px 12px #000a,inset 0 1px #ffd9a217,inset 0 0 25px #a5521510;
+  border:1px solid #805839; border-left-color:#db8c42; border-radius:1px;
+  scrollbar-width:thin; opacity:0; visibility:hidden;
+  transition:opacity calc(.14s / var(--ember-speed)) linear, transform calc(.19s / var(--ember-speed)) ease-out, visibility 0s linear calc(.15s / var(--ember-speed));
+  transform:translateX(-5px); pointer-events:none;
+}
+#ember-tour .ember-note::before {
+  content:"";position:absolute;left:0;top:0;width:80%;height:1px;
+  background:linear-gradient(to right,#ffae60a6,transparent);
+}
+#ember-tour .ember-note.ember-visible {
+  opacity:1;visibility:visible;transform:none;pointer-events:auto;transition-delay:0s;
+}
+#ember-tour .ember-kicker {
+  display:flex;align-items:center;gap:0;color:#ffc07a;font-size:11px;line-height:18px;
+  font-weight:700;text-transform:uppercase;letter-spacing:2.1px;
+}
+#ember-tour .ember-rule {
+  flex:1;margin:0 12px;height:1px;background:linear-gradient(to right,#96683c,#55443799);
+}
+#ember-tour .ember-counter {letter-spacing:1.1px; font-variant-numeric:tabular-nums; color:#d0bda7}
+#ember-tour .ember-heading {
+  margin:15px 0 9px;color:#ffedcd;font:600 26px/1.2 Cinzel,Georgia,serif;letter-spacing:.3px;
+  text-transform:none; text-shadow:0 2px 3px #0009;
+}
+#ember-tour .ember-text {margin:0;padding:0;font:inherit;color:#d6cfc6}
+#ember-tour .ember-text p {margin:0;font:inherit;color:inherit}
+#ember-tour .ember-text p+p {margin-top:10px}
+#ember-tour .ember-text strong {color:#ffebc9;font-weight:700;white-space:nowrap}
+#ember-tour .ember-actions {display:flex;align-items:center;gap:12px;margin-top:22px}
+#ember-tour>section button, #ember-replay {
+  text-decoration:none;display:inline-flex;align-items:center;justify-content:center;
+  min-width:0;min-height:0;gap:0;margin:0;padding:0;border:1px solid transparent;
+  border-radius:1px;color:#ddceba;background:transparent;box-shadow:none;text-transform:none;
+  cursor:pointer;font:600 14px/1.3 "DM Sans",Arial,sans-serif;
+  transition:background-color calc(.13s / var(--ember-speed)), color calc(.13s / var(--ember-speed)), filter calc(.13s / var(--ember-speed)), transform calc(.13s / var(--ember-speed));letter-spacing:0;
+}
+#ember-tour .ember-x {width:29px;height:29px;flex:none;margin:-5px -8px -5px 11px;color:#bfb4a6}
+#ember-tour>section button svg, #ember-replay svg {display:block;flex:none;pointer-events:none}
+#ember-tour .ember-prev {min-height:36px;padding:0 5px 0 0}
+#ember-tour .ember-end {text-decoration:underline;text-underline-offset:4px;text-decoration-color:#736052;font-weight:500}
+#ember-tour .ember-next {
+  margin-left:auto;padding:0 17px;min-width:103px;height:38px;color:#251104;font-weight:700;
+  border-color:#ffa538;background:linear-gradient(103deg,#f4760a,#ffad2a);
+  box-shadow:inset 0 1px #ffe2a967,0 2px 9px #c449001c;
+}
+#ember-tour>section button:hover {color:#fff1de}
+#ember-tour .ember-x:hover {background:#ffffff12}
+#ember-tour .ember-next:hover {color:#200f04;filter:brightness(1.11);transform:scale(1.025)}
+#ember-tour>section button:active {transform:scale(.97)}
+#ember-tour>section button:focus-visible, #ember-replay:focus-visible {outline:2px solid #ffe1ad;outline-offset:3px}
+#ember-tour .ember-pin {
+  position:absolute;display:block;width:6px;height:6px;pointer-events:none;
+  background:#fffed8;border-radius:70% 0 60% 12%;
+  transform:rotate(18deg);box-shadow:0 0 5px 2px #ffbb54,0 0 13px 4px #ff700a,0 0 25px 8px #fe3b0066;
+  animation:ember-glint calc(2.7s / var(--ember-speed)) ease-in-out infinite;
+}
+@keyframes ember-glint {0%,100%{opacity:.62}48%{opacity:1}56%{opacity:.75}63%{opacity:.92}}
+#ember-replay {
+  position:fixed;z-index:950;right:16px;bottom:6px;padding:6px 13px;background:#181411;
+  border:1px solid #91613b;font-size:13px;color:#ffdab0;box-shadow:0 2px 10px #0007;
+}
+#ember-replay:hover {background:#332115}
+#ember-tour.ember-compact .ember-note {--gap:16px;padding-block:12px 14px}
+#ember-tour.ember-compact .ember-heading {margin:7px 0;font-size:21px}
+#ember-tour.ember-compact .ember-actions {margin-top:12px}
+#ember-tour.ember-compact .ember-text {font-size:14px;line-height:1.38}
+#ember-tour.ember-compact .ember-text p+p {margin-top:6px}
+#ember-tour.ember-compact .ember-next {height:34px;min-width:88px}
+@media (prefers-reduced-motion:reduce) {
+  #ember-tour *,#ember-replay{animation:none!important;transition:none!important;transform:none!important}
+}
+@media print {
+  #ember-tour, #ember-tour::backdrop, #ember-replay {display:none!important}
+}
+/* Short screens may clip the lower controls in the existing nav. */
+html.ember-guiding {overflow:hidden!important}
+html.ember-guiding .app-shell>.sidebar {overflow-y:auto;scroll-behavior:auto}
+#ember-tour,#ember-tour canvas {left:0;top:0;bottom:0;right:0}
+@media (max-width:760px) {
+  html.ember-guiding .app-shell>.sidebar {
+    max-height:49vh;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:auto;
+    justify-items:stretch;align-items:center;align-content:start;gap:2px;
+    padding:6px 12px;height:auto;
+  }
+  html.ember-guiding .sidebar .brand {grid-column:1 / -1;min-height:0;display:none}
+  html.ember-guiding .sidebar .sidebar-label {
+    display:block;grid-column:1 / -1;margin:6px 7px 2px;font-size:9px;
+  }
+  html.ember-guiding .sidebar .nav-button {
+    margin:0;padding:6px 5px;min-width:0;width:auto;white-space:normal;line-height:1.15;
+  }
+  html.ember-guiding .sidebar .nav-button span {font-size:12px!important}
+  #ember-tour .ember-note {border-top-color:#ffac5a;border-left-color:#805839}
+}
+
+#ember-tour .ember-next svg {margin-left:10px}
+#ember-tour .ember-prev svg, #ember-replay svg {margin-right:9px}
+#ember-tour .ember-note {overflow-wrap:break-word}
+@media(max-width:360px) {
+  #ember-tour .ember-text strong {white-space:normal}
+}
+
+/* The Library demonstration only affects presentation while the dialog is open.
+   The existing lock, add buttons, and script data never receive synthetic clicks. */
+@media screen{
+  html.ember-guiding #builder-view #library-rail.ember-closed,
+  html.ember-guiding #builder-view #library-rail.ember-open {
+    width:43px!important;min-width:0!important;min-height:0!important;overflow:visible!important;
+    z-index:41!important;isolation:isolate;transition:none!important;
+  }
+  html.ember-guiding #library-rail.unpinned .collapsed-library{
+    position:absolute!important;left:0!important;top:0!important;height:100%!important;
+    min-height:0!important;width:43px!important;display:flex!important;align-items:center;justify-content:center;
+    opacity:1!important;visibility:visible!important;
+    transform-origin:left center;transition:none!important;pointer-events:none;
+  }
+  html.ember-guiding #library-rail .collapsed-label{
+    writing-mode:vertical-rl;text-orientation:upright;line-height:1.1;letter-spacing:0;
+    font-size:clamp(11px,2.1vh,16px);
+  }
+  html.ember-guiding #builder-view #library-rail.unpinned #library-panel {
+    display:flex!important;flex-direction:column!important;
+    position:absolute!important;left:0!important;top:0!important;min-height:0!important;
+    bottom:auto!important;max-height:none!important;height:100%!important;
+    min-width:0!important;width:min(335px,calc(100vw - 24px))!important;
+    max-width:calc(100vw - 24px)!important;overflow:hidden!important;z-index:2!important;
+    transition:none!important;transform:none!important;pointer-events:none!important;
+    visibility:hidden!important;opacity:0!important;
+  }
+  html.ember-guiding #builder-view #library-rail.ember-open #library-panel {
+    visibility:visible!important;opacity:1!important;
+  }
+  html.ember-guiding #builder-view #library-rail.ember-open .collapsed-library{
+    visibility:hidden!important;
+  }
+  html.ember-guiding #preview-add-toolbar .v4-add-rail{transition-duration:calc(.27s / var(--ember-speed))!important}
+  html.ember-guiding #preview-add-toolbar .expanded-label{transition-duration:calc(.22s / var(--ember-speed))!important}
+  html.ember-guiding #script-preview .paper-meta-edit{transition-duration:calc(.16s / var(--ember-speed))!important}
+  html.ember-guiding #script-preview .paper-role-actions{transition-duration:calc(.12s / var(--ember-speed))!important}
+  /* Mirrors the real hover actions. No editing popups appear underneath a Spark. */
+  html.ember-guiding[data-spark="title"] #script-preview .paper-head .paper-meta-edit:not([hidden]){
+    visibility:visible!important;opacity:1!important;pointer-events:none!important;
+    box-shadow:0 0 0 2px #b55b12,0 0 15px #ffa235a6!important;
+  }
+  html.ember-guiding[data-spark="extras"] #preview-add-toolbar .v4-add-rail{
+    width:var(--ember-tool,148px)!important;min-width:0!important;max-width:none!important;
+    transition:width calc(.32s / var(--ember-speed)) cubic-bezier(.2,.77,.25,1) calc(.36s / var(--ember-speed))!important;
+  }
+  html.ember-guiding[data-spark="extras"] #preview-add-toolbar .expanded-label{
+    display:inline!important;visibility:visible!important;max-width:130px!important;
+    margin:0!important;opacity:1!important;transition:opacity calc(.16s / var(--ember-speed)) calc(.48s / var(--ember-speed)) ease!important;
+  }
+  html.ember-guiding[data-spark="pair"] #script-preview .ember-example .paper-role-actions{
+    visibility:visible!important;opacity:1!important;pointer-events:none;
+  }
+  #ember-tour.ember-slim .ember-note{--gap:15px;padding-top:16px;padding-bottom:16px}
+  #ember-tour.ember-slim .ember-heading{font-size:21px;line-height:1.18}
+  #ember-tour.ember-slim .ember-actions{gap:2px;margin-top:16px}
+  #ember-tour.ember-slim .ember-next{padding:0 11px;min-width:80px;height:35px}
+  #ember-tour.ember-slim .ember-text{font-size:14px}
+  #ember-tour .ember-note.ember-visible .ember-text{overflow-wrap:normal}
+  #ember-tour .ember-counter{white-space:nowrap}
+  #ember-tour .ember-next:only-child{margin-left:auto}
+  #ember-tour .ember-next svg{flex-shrink:0}
+  #ember-tour .ember-heading{overflow-wrap:normal}
+  html.ember-guiding #preview-scroll{scroll-behavior:auto!important;overflow-anchor:none}
+  html.ember-guiding #builder-view .preview-add-toolbar{z-index:18}
+  html.ember-guiding .app-shell{scroll-behavior:auto}
+}
+@media screen and (min-width:761px) and (max-width:1080px){
+  html.ember-guiding #builder-view.ember-focus{display:grid!important;grid-template-columns:43px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:12px!important}
+  html.ember-guiding #builder-view.ember-focus #library-rail{position:relative!important;top:0!important;min-height:0!important;height:calc(100% - 30px)!important}
+  html.ember-guiding #builder-view.ember-focus #details-panel{display:none!important}
+}
+@media screen and (max-width:760px){
+  html.ember-guiding.ember-editor .app-shell>.sidebar,
+  html.ember-guiding.ember-editor .app-shell .topbar,
+  html.ember-guiding.ember-editor #details-panel {display:none!important}
+  html.ember-guiding.ember-editor .app-shell,
+  html.ember-guiding.ember-editor .app-shell>.main{
+    display:block!important;position:relative!important;height:100vh!important;width:100%!important;
+    min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important
+  }
+  html.ember-guiding.ember-editor #builder-view.ember-focus{
+    position:relative!important;display:grid!important;
+    height:var(--ember-room,59vh)!important;min-height:0!important;max-height:none!important;
+    grid-template-columns:36px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;
+    width:100%!important;min-width:0!important;
+    gap:7px!important;padding:8px 8px 0!important;margin:0!important;overflow:visible!important;
+  }
+  html.ember-guiding.ember-editor #builder-view.ember-focus #library-rail{
+    position:relative!important;width:36px!important;top:auto!important;height:100%!important;min-height:0!important;
+  }
+  html.ember-guiding.ember-editor #library-rail .collapsed-library{width:36px!important}
+  html.ember-guiding.ember-editor #builder-view.ember-focus #library-rail #library-panel{
+    width:min(335px,calc(100vw - 16px))!important;max-width:none!important;padding:10px 12px!important;
+  }
+  html.ember-guiding.ember-editor #builder-view.ember-focus .preview-area{
+    height:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;
+    display:flex!important;flex-direction:column!important;overflow:hidden!important;margin:0!important;
+  }
+  html.ember-guiding.ember-editor #builder-view.ember-focus .v74-preview-frame,
+  html.ember-guiding.ember-editor #builder-view.ember-focus #preview-scroll{
+    min-height:0!important;flex:1 1 0!important;max-height:100%!important;
+  }
+  html.ember-guiding.ember-editor #builder-view .preview-hint{display:none!important}
+  html.ember-guiding.ember-editor .preview-heading {display:none!important}
+  html.ember-guiding.ember-editor #builder-view .preview-toolbar{height:32px!important;min-height:32px!important}
+  html.ember-guiding.ember-editor #builder-view .v74-page-rail{min-height:0!important}
+  html.ember-guiding.ember-editor #builder-view .v74-page-label{font-size:clamp(4px,1.1vh,10px)!important}
+  html.ember-guiding.ember-editor #builder-view .v4-add-rail .expanded-label{font-size:11px!important}
+  html.ember-guiding.ember-editor #builder-view .v4-add-rail .plus{width:21px!important}
+  html.ember-guiding.ember-editor #ember-tour .ember-heading{font-size:clamp(17px,5.1vw,21px)}
+  html.ember-guiding.ember-editor #library-panel .panel-title{height:24px!important;margin-bottom:1px!important}
+}
+@media screen and (max-height:660px) and (max-width:760px) {
+  html.ember-guiding.ember-editor #library-panel #community-library,
+  html.ember-guiding.ember-editor #library-panel .library-footer {display:none!important}
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  html.ember-guiding #preview-add-toolbar .v4-add-rail,
+  html.ember-guiding #preview-add-toolbar .expanded-label,
+  html.ember-guiding #script-preview .paper-meta-edit,
+  html.ember-guiding #script-preview .paper-role-actions {transition:none!important}
+}
+html.ember-guiding.ember-still #preview-add-toolbar button.v4-add-rail,
+html.ember-guiding.ember-still #preview-add-toolbar .expanded-label,
+html.ember-guiding.ember-still #script-preview .paper-head .paper-meta-edit,
+html.ember-guiding.ember-still #ember-tour .ember-note{transition:none!important}
+html.ember-guiding #builder-view #library-rail.ember-open .collapsed-library{visibility:hidden!important}
+@media screen and (min-width:761px) and (max-width:854px) {
+  html.ember-guiding #builder-view #library-rail.unpinned #library-panel{width:min(335px,calc(100vw - 478px))!important}
+}
+@media screen and (max-width:760px) {
+  body[data-ember-demo] .paper-character strong {display:block;margin-bottom:5px}
+  body[data-ember-demo] .paper-character .paper-role-actions button {font-size:13px;line-height:16px}
+  body[data-ember-demo] .paper-character .paper-role-actions {top:0}
+}
+
+/* The tab row stays lit as a pair on Design & Presets, even though only
+   Design is open. The active indicator still belongs to the editor. */
+@media screen {
+  html.ember-guiding #builder-view.ember-panel #details-panel {
+    display:flex!important;flex-direction:column!important;
+    min-height:0!important;min-width:0!important;
+    overflow:hidden!important;box-sizing:border-box;
+  }
+  html.ember-guiding #builder-view.ember-panel #details-panel .right-tabs {
+    flex:none;grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  html.ember-guiding #builder-view.ember-panel .right-tab {
+    min-width:0;overflow-wrap:normal;
+  }
+  html.ember-guiding #builder-view.ember-panel #details-panel .right-pane.active {
+    flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;
+  }
+  html.ember-guiding #builder-view.ember-panel #details-panel .right-pane[hidden] {
+    display:none!important;
+  }
+  html.ember-guiding[data-spark="design"] #details-panel .right-tab[data-panel-tab="settings"] {
+    background:linear-gradient(transparent,#f8790f22)!important;
+    box-shadow:inset 0 -2px #ee8d32;
+  }
+  html.ember-guiding[data-spark="files"] #details-panel #print-script {
+    border-color:#eea14f!important;
+    box-shadow:inset 0 0 12px #e575162f,0 0 7px #fca3422b;
+  }
+}
+/* The normal layout can stack the details panel off-screen. Float it on
+   the right during its three stops so the original preview stays put. */
+@media screen and (min-width:761px) and (max-width:1170px){
+  html.ember-guiding #builder-view.ember-focus.ember-panel #details-panel {
+    position:fixed!important;top:68px!important;right:15px!important;
+    width:min(308px,38vw)!important;height:calc(100vh - 86px)!important;
+    max-height:none!important;z-index:55;margin:0!important;
+    box-shadow:-9px 6px 30px #0008;
+  }
+}
+@media screen and (max-width:760px){
+  html.ember-guiding.ember-editor #builder-view.ember-focus.ember-panel .preview-area,
+  html.ember-guiding.ember-editor #builder-view.ember-focus.ember-panel #library-rail {
+    visibility:hidden!important;
+  }
+  html.ember-guiding.ember-editor #builder-view.ember-focus.ember-panel #details-panel {
+    display:flex!important;position:absolute!important;top:8px!important;
+    right:auto!important;bottom:auto!important;left:50%!important;
+    transform:translateX(-50%)!important;z-index:55;
+    width:min(428px,calc(100% - 16px))!important;
+    height:calc(100% - 8px)!important;max-height:none!important;
+    margin:0!important;padding:12px!important;
+  }
+}
+@media screen and (max-height:670px),screen and (max-width:760px) {
+  html.ember-guiding #builder-view.ember-panel #details-panel .right-tabs {margin-bottom:4px}
+  html.ember-guiding #builder-view.ember-panel #details-panel .right-tab {min-height:0;padding:5px 1px;gap:2px}
+  html.ember-guiding #builder-view.ember-panel #right-files .panel-title {margin:0 0 6px}
+  html.ember-guiding #builder-view.ember-panel #right-files .io-group {margin:7px 0}
+  html.ember-guiding #builder-view.ember-panel #right-files .io-group h3 {margin:0 0 4px}
+  html.ember-guiding #builder-view.ember-panel #right-files .io-action {padding:7px 6px;margin:5px 0}
+  html.ember-guiding #builder-view.ember-panel #right-files .v57-io-divider {margin:6px 0}
+}
+
+/* Ember's resting place and contextual Sparks are part of the editor only. */
+#ember-companion [hidden],#ember-home[hidden]{display:none!important}
+#ember-companion, #ember-home {color-scheme:dark; font:400 14px/1.46 "DM Sans",Arial,sans-serif}
+#ember-companion *,#ember-home {box-sizing:border-box}
+#ember-companion .em-a11y {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#ember-companion button,.app-shell .sidebar #ember-home{
+  appearance:none;position:static;display:flex;align-items:center;justify-content:flex-start;
+  gap:11px;padding:0 10px;margin:0;width:100%;min-height:40px;color:#f6e8d5;
+  border:1px solid transparent;outline-offset:-1px;background:transparent;box-shadow:none;
+  font:500 14px/1.35 "DM Sans",Arial,sans-serif;letter-spacing:0;text-transform:none;
+  border-radius:0;cursor:pointer;text-align:left;
+}
+#ember-companion svg,.sidebar #ember-home svg {margin:0;flex:none;display:block}
+#ember-companion button:hover,.app-shell .sidebar #ember-home:hover,.app-shell .sidebar #ember-home[aria-expanded=true]{
+  color:#fff1d9;background-color:#ff8d1212;border-color:#f499422e;
+}
+#ember-companion button:focus-visible,.sidebar #ember-home:focus-visible{outline:2px solid #ffbb56}
+.app-shell .sidebar #ember-home{
+  padding:0 11px 0 3px;flex:none;margin:auto 0 8px;
+  color:#ffcf8b;font:600 14px/1.35 Cinzel,Georgia,serif;letter-spacing:1.5px;
+  background:linear-gradient(105deg,#211611b8,#180e0977 77%,#21130cd1);
+  border-color:#b677393e;min-height:42px;gap:7px;
+}
+.app-shell .sidebar #ember-home + .unofficial{margin-top:0}
+.app-shell .sidebar #ember-home>svg{margin-left:auto;transform:rotate(-90deg);color:#efa954}
+.sidebar #ember-home[aria-expanded=true]>svg{transform:rotate(90deg)}
+#ember-home .em-socket,#ember-companion .em-tip{
+  width:36px;height:36px;min-height:36px;flex:none;display:flex;align-items:center;justify-content:center;
+  position:relative;padding:0;overflow:visible;
+}
+#ember-home .em-socket:before,#ember-companion .em-tip:before{
+  content:"";position:absolute;top:50%;left:50%;width:18px;height:18px;
+  transform:translate(-50%,-50%) rotate(45deg);
+  border:1px solid #e99a4552;box-shadow:inset 0 0 9px #e8490026;
+}
+#ember-companion .em-coal,#ember-home .em-coal{
+  display:block;position:relative;width:7px;height:10px;pointer-events:none;flex:none;
+  background:linear-gradient(145deg,#ff7d19,#fff4ac 38%,#fffdea 77%,#ff9825);
+  border-radius:75% 9% 67% 25%;transform:rotate(25deg);
+  box-shadow:0 0 3px 1px #fff092,0 0 8px 4px #ff8412,0 0 18px 8px #ff520083,0 0 29px 8px #fe490040;
+}
+#ember-home .em-coal{width:6px;height:8px;animation:em-breathe 3.35s ease-in-out infinite}
+#ember-home.em-away .em-coal,.ember-guiding #ember-home .em-coal{opacity:0;animation:none}
+#ember-companion .em-coal:before,#ember-home .em-coal:before{
+  content:"";position:absolute;border-radius:50%;width:2px;height:2px;left:8px;top:-5px;
+  background:#ffb337;box-shadow:-14px 2px #ff972e,5px -9px #ffd8868f,-6px -8px #ffaf498c,4px 11px #ffcf7f;
+}
+#ember-companion .em-trail {pointer-events:none;position:fixed;z-index:1202;left:0;top:0;width:100%;height:100%}
+#ember-companion #ember-beacon{position:fixed;z-index:1203;width:36px;height:36px}
+#ember-companion .em-tip,#ember-companion .em-tip:hover{
+  border:0;border-radius:50%;background:radial-gradient(#6f210084,#7b29002b 54%,transparent 72%);
+}
+#ember-companion .em-tip:before{width:25px;height:25px;border-color:#ffb14acc;border-radius:50%;box-shadow:0 0 4px #7b240069,inset 0 0 4px #7b240034}
+#ember-companion .em-tip:after{
+  position:absolute;content:"";width:25px;height:25px;border:1px solid #ffad44;
+  border-radius:50%;opacity:0;animation:em-ripple 2.35s ease-out infinite;pointer-events:none;
+}
+#ember-companion .em-coal{animation:em-breathe 2.35s ease-in-out infinite}
+@keyframes em-breathe{0%,100%{transform:rotate(21deg) scale(.88);filter:brightness(.92)}45%{transform:translateY(-1px) rotate(31deg) scale(1.07);filter:brightness(1.19)}}
+@keyframes em-ripple{0%{opacity:.74;transform:scale(.95)}80%,100%{opacity:0;transform:scale(1.94)}}
+#ember-companion .em-dismiss{
+  position:absolute;justify-content:center;align-items:center;right:-14px;top:-13px;
+  padding:0;width:24px;height:24px;min-height:0;border:1px solid #ab683a;background:#211a15;color:#ffd099;
+  border-radius:50%;opacity:0;pointer-events:none;font:18px/1 Arial,sans-serif;transition:opacity .13s;
+}
+#ember-companion .em-flip .em-dismiss{left:-14px;right:auto}
+#ember-beacon:hover .em-dismiss,#ember-beacon:focus-within .em-dismiss{opacity:1;pointer-events:auto}
+#ember-companion .em-dismiss:hover{background:#57321d;border-color:#ffc87f}
+#ember-companion .em-tip[aria-expanded=true]+.em-dismiss{display:none}
+#ember-companion .em-box{
+  position:fixed;width:min(284px,calc(100vw - 18px));z-index:1205;max-height:calc(100vh - 18px);
+  padding:12px;overflow:auto;color:#e5dacc;
+  background:linear-gradient(125deg,#1c1714ee,#121111fa),url('studio-forge.webp') center/cover;
+  border:1px solid #855937;border-left-color:#d9873c;box-shadow:0 13px 45px #000a,0 1px 7px #160b03a3;
+  animation:em-show .14s ease-out;scrollbar-width:thin;overscroll-behavior:contain;
+}
+@keyframes em-show{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#ember-companion .em-label{display:flex;align-items:center;gap:10px;padding:0 0 6px 10px;
+  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#ffbd73}
+#ember-companion .em-label i{height:1px;flex:1;background:linear-gradient(to right,#a56b38,#4c392b)}
+#ember-companion .em-close{width:28px;min-height:28px;justify-content:center;font:19px/1 Arial;padding:0;color:#dbc5ac}
+#ember-companion .em-main svg,#ember-companion .em-items svg{color:#ffad52}
+#ember-companion .em-main span:first-of-type,#ember-companion .em-items span{flex:1}
+#ember-companion .em-count{font-variant-numeric:tabular-nums;color:#ffbf70}
+#ember-companion #ember-switch{border-top:1px solid #68422373;padding-top:5px;margin-top:5px}
+#ember-companion #ember-switch i{position:relative;display:block;width:30px;height:16px;background:#51483e;border-radius:10px}
+#ember-companion #ember-switch i:before{content:"";position:absolute;top:2px;left:2px;height:12px;width:12px;background:#fff0ce;border-radius:50%;transition:transform .18s}
+#ember-companion #ember-switch[aria-checked=true] i{background:#b45c0d}
+#ember-companion #ember-switch[aria-checked=true] i:before{transform:translateX(14px)}
+#ember-companion .em-state{color:#edc190;font-size:12px}
+#ember-companion .em-back{font-weight:700;color:#ffd29a}
+#ember-companion .em-back svg{transform:rotate(180deg)}
+#ember-companion .em-items p{font-size:13px;color:#c8b9a9;margin:6px 12px 12px}
+#ember-companion #ember-spark{width:min(345px,calc(100vw - 18px));padding:13px 20px 18px}
+#ember-spark .em-label{padding:0 0 4px;margin-right:-8px}
+#ember-spark h2{font:600 21px/1.25 Cinzel,Georgia,serif;color:#ffeccc;text-transform:uppercase;margin:6px 0 9px}
+#ember-spark p{font:400 14px/1.45 "DM Sans",Arial,sans-serif;color:#e5dacc;margin:0}
+#ember-spark .em-how{font-size:13px;margin:8px 0 0;color:#ffbf7d}
+#ember-companion #ember-got-it{margin:16px 0 0 auto;width:auto;min-height:34px;padding:0 14px;
+  border:1px solid #ffa538;color:#251104;background:linear-gradient(103deg,#f4760a,#ffad2a);font-weight:700}
+@media (max-width:760px){
+ .app-shell .sidebar #ember-home{margin:0;min-height:29px;height:100%;padding:0 8px;justify-content:center;font-size:12px}
+ #ember-home .em-socket{height:25px;width:27px;min-height:25px}
+ #ember-home .em-socket:before{width:14px;height:14px}
+ .app-shell .sidebar #ember-home>svg{margin-left:6px;transform:rotate(90deg)}
+}
+@media (hover:none),(pointer:coarse){
+ #ember-companion .em-dismiss{opacity:1;pointer-events:auto}
+}
+@media (prefers-reduced-motion:reduce){
+ #ember-home *,#ember-companion *{transition:none!important;animation:none!important}
+}
+@media print{#ember-home,#ember-companion{display:none!important}}
+/* Explicit spacing also works inside earlier embedded WebViews. */
+#ember-companion .em-main button,#ember-companion .em-items button,
+#ember-companion .em-back,#ember-companion .em-label,#ember-companion #ember-got-it{gap:0}
+#ember-companion .em-main button>svg:first-child,
+#ember-companion .em-items button>svg:first-child,#ember-companion .em-back svg{margin-right:10px}
+#ember-companion .em-label i{margin:0 9px}
+#ember-companion .em-main button>svg:last-child,#ember-companion .em-items button>svg:last-child,
+#ember-companion #ember-switch i,#ember-companion #ember-got-it svg{margin-left:9px}
+#ember-companion .em-dismiss {box-sizing:border-box}
+#ember-companion .em-dismiss:focus-visible{opacity:1}
+@media(min-width:761px) and (max-height:680px){
+  .app-shell .sidebar #ember-home{margin-bottom:4px;min-height:37px}
+  body[data-ember-demo] .app-shell .sidebar .brand img{max-height:92px}
+  body[data-ember-demo] .app-shell .sidebar .nav-button{padding-block:6px}
+}
+
+/* A first visit. Use Studio's existing type, texture, and ember colours. */
+html[data-spark=home] #ember-home .em-coal,
+html[data-spark=welcome] #ember-home .em-coal{opacity:0;animation:none}
+html[data-spark=welcome] #ember-tour .ember-note{
+  padding:35px 22px 25px;text-align:center;
+  border:1px solid #956036;border-top-color:#da8e48;
+  box-shadow:0 20px 60px #000b,0 0 35px #cb580c24,inset 0 0 32px #8d441618;
+  background-image:radial-gradient(ellipse at 50% -20%,#ec6a1222,transparent 73%),
+    linear-gradient(112deg,#1b1714ef,#100f0ef8),url('studio-forge.webp');
+  transform:translateY(5px);
+  transition:opacity .15s,transform .18s,visibility 0s linear .16s;
+}
+html[data-spark=welcome] #ember-tour .ember-note.ember-visible{transform:none;transition-delay:0s}
+html[data-spark=welcome] #ember-tour .ember-note:before{
+  background:linear-gradient(90deg,transparent,#eb8030 36%,#fff7a9 50%,#eb8030 64%,transparent);
+  width:100%;box-shadow:0 0 15px #f899342e;
+}
+html[data-spark=welcome] #ember-tour .ember-kicker{position:absolute;top:9px;right:10px}
+html[data-spark=welcome] #ember-tour .ember-kicker span{display:none}
+html[data-spark=welcome] #ember-tour .ember-x{margin:0}
+html[data-spark=welcome] #ember-tour .ember-heading{
+  color:#fff0d8;margin:0 0 12px;
+  font-size:clamp(16px,5.35vw,29px);line-height:1.22;letter-spacing:.15px;
+}
+html[data-spark=welcome] #ember-tour .ember-text{text-wrap:balance;line-height:1.5;max-width:310px;margin:auto}
+html[data-spark=welcome] #ember-tour .ember-text strong{color:#ffbf77}
+#ember-tour .ember-text .ember-keys {
+  margin-top:14px;font-size:13px;line-height:1.5;color:#d2c2af;
+}
+#ember-tour .ember-keys kbd {
+  display:inline-block;min-width:26px;vertical-align:middle;margin:0 1px;padding:0 3px;
+  font:600 16px/19px Arial,sans-serif;color:#ffd496;background:#2d2119;
+  border:1px solid #90613b;border-bottom-width:2px;border-radius:0;
+}
+html[data-spark=welcome] #ember-tour .ember-actions{margin:24px 0 0;justify-content:center;gap:0}
+html[data-spark=welcome] #ember-tour .ember-next{margin:0 0 0 14px;min-height:40px;padding:0 17px}
+html[data-spark=welcome] #ember-tour .ember-prev{
+  min-height:40px;padding:0 17px;border:1px solid #735334;
+  color:#ffe3c0;background:#ffad5810;text-decoration:none
+}
+html[data-spark=welcome] #ember-tour .ember-prev:hover{background:#ef913327;border-color:#c69364}
+html[data-spark=welcome] #ember-tour .ember-pin{
+  box-shadow:0 0 5px 3px #fff8a5,0 0 14px 7px #ff9514,0 0 28px 16px #ff4c0050;
+  animation-duration:1.9s
+}
+#ember-tour .ember-drift{position:absolute;width:1px;height:1px;pointer-events:none}
+#ember-tour .ember-drift i{position:absolute;width:1.6px;height:3.5px;background:#ffd57a;opacity:0;
+  border-radius:70% 0 65% 0;box-shadow:0 0 6px #ff5100;animation:ember-lift 1.85s ease-out infinite;}
+#ember-tour .ember-drift i:nth-child(1){--dx:-26px;--dy:-55px;animation-delay:-.35s}
+#ember-tour .ember-drift i:nth-child(2){--dx:19px;--dy:-42px;animation-delay:-.79s}
+#ember-tour .ember-drift i:nth-child(3){--dx:-39px;--dy:-24px;animation-delay:-1.12s}
+#ember-tour .ember-drift i:nth-child(4){--dx:31px;--dy:-65px;animation-delay:-1.54s}
+#ember-tour .ember-drift i:nth-child(5){--dx:3px;--dy:-47px;animation-delay:-1.76s}
+#ember-tour .ember-drift i:nth-child(6){--dx:-7px;--dy:-73px;animation-delay:-1s}
+#ember-tour .ember-drift i:nth-child(7){--dx:48px;--dy:-35px;animation-delay:-.15s}
+@keyframes ember-lift{
+  0%{transform:translate(0,0) rotate(10deg);opacity:0}
+  22%{opacity:.97}
+  100%{transform:translate(var(--dx),var(--dy)) rotate(54deg) scale(.3);opacity:0}
+}
+#ember-home.ember-returned{animation:ember-at-home .85s ease-out}
+@keyframes ember-at-home{
+  from{box-shadow:0 0 24px #ff870b65,inset 0 0 18px #fa820742;border-color:#ffab52}
+  to{box-shadow:0 0 0 transparent,inset 0 0 0 transparent}
+}
+html[data-spark=home] #ember-tour .ember-note{border-bottom-color:#fcaa55}
+html[data-spark=home] #ember-tour .ember-note:before{top:auto;bottom:0;left:0}
+html[data-spark=settings] .topbar{overflow:visible!important}
+html[data-spark=settings] #v57-app-settings{visibility:visible!important;opacity:1!important}
+html[data-spark=settings] #ember-tour .ember-note{border-top-color:#ffac5a}
+@media(max-width:480px),(max-height:480px){
+  html[data-spark=welcome] #ember-tour .ember-note{padding:35px 13px 17px}
+  html[data-spark=welcome] #ember-tour .ember-heading{margin-bottom:10px}
+  html[data-spark=welcome] #ember-tour .ember-actions{margin-top:18px}
+  html[data-spark=welcome] #ember-tour .ember-next{min-width:0;padding:0 11px;margin-left:10px}
+  html[data-spark=welcome] #ember-tour .ember-prev{min-width:0;padding:0 12px}
+  html[data-spark=welcome] #ember-tour .ember-text{max-width:280px;margin:auto}
+}
+@media(max-height:350px){
+  html[data-spark=welcome] #ember-tour .ember-note{padding:26px 11px 11px}
+  html[data-spark=welcome] #ember-tour .ember-heading{font-size:19px;margin-bottom:6px}
+  html[data-spark=welcome] #ember-tour .ember-actions{margin-top:10px}
+  html[data-spark=welcome] #ember-tour .ember-text .ember-keys{margin-top:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-spark=welcome] #ember-tour .ember-note,#ember-home.ember-returned{transition:none!important;animation:none!important}
+}
+
+@media screen and (max-width:760px) {
+  #v68-save-menu[data-ember-above]{top:auto;bottom:calc(100% + 6px)}
+}
+/* Leave the header and the actual dropdown together in their usual place. */
+html[data-spark=saving] .topbar{position:relative;z-index:75;overflow:visible!important}
+html[data-spark=saving] .topbar .topbar-save{overflow:visible!important}
+html[data-spark=saving] .topbar #v68-save-menu{
+  right:var(--ember-menu-shift,0px);max-width:calc(100vw - 24px);
+  transform:none!important;transition:none!important;animation:none!important
+}
+html[data-spark=saving] #ember-tour .ember-heading{font-size:clamp(17px,5.25vw,24px)}
+/* Studio's real App Theme window stays inside the same native dialog as
+   the Spark. Leave its normal theme rows and backup section intact. */
+#ember-tour #v57-theme-modal:not([hidden]){
+  display:block!important;position:static!important;padding:0!important;transition:none!important;
+  opacity:1!important;visibility:visible!important;
+  width:auto!important;height:auto!important;max-height:none!important;overflow:visible!important;
+  background:transparent!important;pointer-events:none
+}
+#ember-tour .ember-picker{
+  position:absolute;pointer-events:auto;margin:0;padding:0;transform-origin:50% 50%;
+  box-shadow:0 0 0 2px #21130d
+}
+#ember-tour #v57-theme-modal .v57-theme-panel{
+  position:relative!important;display:block;min-width:0!important;width:100%!important;margin:0;
+  /* Only the outer picker animates while Ember is presenting Settings. */
+  opacity:1!important;visibility:visible!important;transform:none!important;transition:none!important;
+  max-height:var(--picker-height)!important;overflow:auto;overscroll-behavior:contain;
+  border:1px solid #ff9948!important;border-top:2px solid #ffc075!important;
+  background-color:var(--ui-surface);background-image:var(--ui-panel-finish)!important;
+  background-position:center;background-size:auto,cover;background-repeat:no-repeat;
+  box-shadow:0 0 14px #ff76086b,0 0 52px #f456004d,0 16px 52px #0009,inset 0 0 22px #e9600014!important
+}
+#ember-tour #v57-theme-modal .ember-condensed .v57-theme-panel{padding:12px}
+#ember-tour .ember-condensed #theme-options{margin-top:10px;gap:5px}
+#ember-tour .ember-condensed .theme-option{min-height:42px}
+#ember-tour .ember-condensed #backup24{margin-top:13px;padding-top:12px}
+#ember-tour .ember-condensed #backup24 h2{font-size:18px}
+#ember-tour .ember-condensed #backup24 p{margin:5px 0 9px;line-height:1.35}
+#ember-tour .ember-condensed #backup24 small{line-height:1.35;margin-top:7px}
+#ember-tour .ember-condensed #backup24 button{padding:6px 4px;font-size:12px}
+#ember-tour #v57-theme-modal .ember-tight .v57-theme-panel{padding:8px 10px}
+#ember-tour .ember-tight #theme-options{margin-top:6px;gap:4px}
+#ember-tour .ember-tight .theme-option{min-height:32px}
+#ember-tour .ember-tight #backup24{margin-top:7px;padding-top:7px}
+#ember-tour .ember-tight #backup24 h2,#ember-tour .ember-tight #v57-theme-title{font-size:16px;line-height:1.3}
+#ember-tour .ember-tight #backup24 p,#ember-tour .ember-tight #backup24 small{font-size:11px;line-height:1.25;margin:5px 0}
+#ember-tour .ember-tight #backup24 button{font-size:11px;padding:4px 2px;min-height:30px}
+#ember-tour .ember-tight .modal-x{top:4px;right:5px}
+#ember-tour .ember-picker :focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+@media(max-width:673px) and (max-height:685px){
+  html[data-spark=settings] #ember-tour .ember-note,html[data-spark=saving] #ember-tour .ember-note{padding:10px 14px 11px}
+  html[data-spark=settings] #ember-tour .ember-actions,html[data-spark=saving] #ember-tour .ember-actions{margin-top:8px}
+}
+@media(max-width:673px) and (max-height:615px){
+  html[data-spark=saving] .topbar,html[data-spark=settings] .topbar{position:fixed!important;left:0;right:0;top:0;z-index:75}
+}
+@media(prefers-reduced-motion:no-preference){
+  #v57-app-settings.ember-struck{animation:ember-hit-cog calc(1.1s / var(--ember-speed)) ease-out both!important}
+}
+@keyframes ember-hit-cog{
+  0%{transform:scale(.75) rotate(-16deg);filter:brightness(3)}
+  33%{transform:scale(1.14) rotate(12deg);filter:brightness(1.9)}
+  62%{transform:scale(.96) rotate(-5deg)}
+  100%{transform:none;filter:none}
+}
+
+/* Ember's home and the tip list share a single compact, keyboard-accessible panel. */
+#ember-companion {position:fixed;top:0;left:0;width:0;height:0;z-index:10010}
+#ember-companion #ember-menu {width:min(313px,calc(100vw - 18px));padding:11px 10px 10px}
+#ember-companion #ember-menu .em-description {margin:0 10px 10px;font:400 13px/1.5 "DM Sans",Arial,sans-serif;color:#dbcabc}
+#ember-companion .em-description strong {color:#ffbc66;font-size:16px}
+#ember-companion .em-replays {border-top:1px solid #ac704942;padding-top:5px}
+#ember-companion #ember-list .em-back {font-size:15px;color:#ffce8d;margin:-6px 0 2px}
+#ember-companion .em-items {max-height:min(380px,calc(100vh - 192px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#825936 #241a14}
+#ember-companion .em-items .em-empty {padding-top:15px;border-top:1px solid #82593655;margin-top:0}
+#ember-companion .em-row {display:flex;align-items:center;border-top:1px solid #a86f4838}
+#ember-companion .em-row button {font-size:13px;line-height:1.37;margin:0;gap:0;min-height:44px;flex:1 1 0;padding:7px 8px}
+#ember-companion .em-row button:hover {background:#fb912017}
+#ember-companion .em-row button i {display:inline-block;border-radius:50%;width:6px;height:6px;flex:none;margin-right:10px}
+#ember-companion .em-row.em-new button i {background-color:#ffac4b;box-shadow:0 0 3px #ffae4f,0 0 10px #ff812e}
+#ember-companion .em-items .em-row .em-forget {flex:0 0 34px;padding:0;justify-content:center;min-height:34px;color:#d5bda9;font:400 19px/1 Arial,sans-serif}
+#ember-companion .em-items .em-row .em-forget:hover {color:#ffcc87;background:#d95f222c}
+#ember-companion .em-count {font-weight:700}
+.app-shell .sidebar #ember-home>svg {order:2}
+#ember-companion #ember-spark .em-copy p {margin:0}
+#ember-companion #ember-spark .em-copy strong {color:#ffcd8a}
+#ember-companion #ember-spark #em-title {margin:5px 0 9px;color:#ffeccc;font:600 21px/1.25 Cinzel,Georgia,serif}
+#ember-companion #ember-spark .em-label {padding:0 0 4px}
+#ember-companion #ember-spark .em-close {padding:0;min-height:28px}
+#ember-companion #ember-beacon .em-tip {width:36px;height:36px;padding:0;border:0;position:relative}
+#ember-companion #ember-beacon .em-dismiss {width:24px;height:24px;padding:0;position:absolute;min-height:0}
+#ember-companion #ember-spark #ember-got-it {margin:16px 0 0 auto;color:#251104}
+@media (max-height:315px){#ember-companion .em-items {max-height:130px}}
+@media (max-width:760px){.app-shell .sidebar #ember-home.em-unread:after {margin-left:4px}}
+@media (prefers-reduced-motion:reduce){#ember-home.em-alert .em-coal {animation:none}}
+
+/* A single continuous light. The socket stays warm while Ember is away. */
+#ember-home.em-unread:after{display:none}
+#ember-home.em-unread .em-socket:before{border-color:#ffb054;box-shadow:0 0 8px #fa7d214f,inset 0 0 8px #ff85052b}
+#ember-home.em-away .em-socket:before{border-color:#d08849b8;background:radial-gradient(#fc811b70,transparent 69%)}
+#ember-home.em-alert .em-coal{animation:em-hop 1.88s both}
+#ember-home.em-alert .em-socket:before{animation:em-glint 1.88s ease-out}
+@keyframes em-hop{
+  0%,100%{transform:translate(0,0) rotate(25deg)}
+  0%,39%,71%,91%{animation-timing-function:cubic-bezier(.15,.64,.35,1)}
+  19%,55%,81%,95%{animation-timing-function:cubic-bezier(.6,0,.8,.28)}
+  19%{transform:translate(2px,-29px) rotate(40deg) scale(1.26);filter:brightness(1.4)}
+  39%,71%,91%{transform:translate(0,0) rotate(21deg) scale(1.2,.78)}
+  55%{transform:translate(-1px,-19px) rotate(14deg) scale(1.16);filter:brightness(1.2)}
+  81%{transform:translate(0,-9px) rotate(36deg)}
+  95%{transform:translate(0,-3px) rotate(22deg)}
+}
+@keyframes em-glint{39%,71%,91%{box-shadow:0 0 16px #ff9b45,inset 0 0 10px #ff941477}}
+.app-shell .sidebar #ember-home{overflow:visible}
+#ember-companion #ember-spark{animation-duration:.28s}
+#ember-companion .em-trail{width:100vw;height:100vh;max-width:none;max-height:none}
+#builder-view #library-rail.unpinned.em-show-library #library-panel{display:flex!important;flex-direction:column;visibility:visible;opacity:1;pointer-events:auto;transform:translateX(0);transition:transform .28s ease,opacity .28s ease}
+#builder-view #library-rail.unpinned.em-show-library .collapsed-library{visibility:hidden}
+/* Leave a temporary space beside the folded strip without reflowing the paper. */
+@media screen and (min-width:761px){
+ #builder-view .preview-area.em-lock-visit .preview-heading h2{transform:translateX(42px)}
+}
+#homebrew-gallery .revBtn.em-rev-target{opacity:1;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){
+ #ember-home.em-alert .em-coal,#ember-home.em-alert .em-socket:before{animation:none}
+ #builder-view #library-rail.unpinned.em-show-library #library-panel{transition:none!important}
+}
+
+/* The initial paint is independent of network role art and font requests. */
+#ember-loading{
+  position:fixed;inset:0;z-index:20000;display:grid;place-items:center;pointer-events:auto;
+  background:radial-gradient(ellipse at 50% 52%,#23190f66 0%,#100e0ecf 58%,#090908 100%),
+    linear-gradient(#130e0be8,#100e0deb),url(studio-forge.webp) center/cover #0d0b0a;
+  transition:opacity calc(.2s / var(--load-speed,1)) ease-out;animation:el-failsafe 0s 20s forwards;
+}
+#ember-loading .el-box {width:min(278px,74vw);text-align:center;color:#ffe8bb}
+#ember-loading img {display:block;margin:0 auto 32px;width:min(165px,39vw,34vh);height:auto;mix-blend-mode:screen;filter:contrast(1.32)}
+#ember-loading .el-rail {position:relative;height:3px;background:#41362f;box-shadow:0 1px #0a0705}
+#ember-loading i {display:block;position:relative;width:var(--loaded,10%);height:100%;
+  background:linear-gradient(90deg,#a74611,#f39640 81%,#ffda93);transition:width calc(.21s / var(--load-speed,1)) ease-out}
+#ember-loading i:after{content:"";position:absolute;right:0;top:50%;height:7px;width:7px;transform:translate(50%,-50%) rotate(45deg);
+  background:#fff3ba;box-shadow:0 0 5px 1px #ffba42,0 0 14px 3px #ff6102,0 0 30px 5px #ff6d1159}
+#ember-loading span{display:block;margin-top:18px;font:600 11px/1.4 'DM Sans',Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#d9c7ac}
+#ember-loading.el-done{opacity:0}
+@keyframes el-failsafe{to{visibility:hidden}}
+@media print{#ember-loading{display:none}}
+@media(prefers-reduced-motion:reduce){#ember-loading,#ember-loading i{transition:none}}

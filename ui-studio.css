@@ -204,6 +204,7 @@
   .topbar .v68-save-split #v68-save-options {border-radius:2px}
   .topbar .v68-save-split #quick-save {border-radius:2px 0 0 2px}
   .topbar .v68-save-split #v68-save-options {border-radius:0 2px 2px 0}
+  #v68-save-menu {border-radius:0}
 
   /* Gallery cards are meaningful selectable objects; retain their dimensions and
      drag/drop states, but remove the floating rounded-card appearance. */
